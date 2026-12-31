@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Builds the Vulkan backend in sources/impl/NVRHI and its libraries with CMake. -->
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>16.0</VCProjectVersion>
+    <Keyword>MakeFileProj</Keyword>
+    <ProjectGuid>{2b9e4f60-8c1d-4a7b-a3e5-91d07c64f8b2}</ProjectGuid>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <RepoRoot>$([System.IO.Path]::GetFullPath('$(ProjectDir)..\..\'))</RepoRoot>
+    <OutDir>$(RepoRoot)x64\$(Configuration)\</OutDir>
+    <IntDir>$(RepoRoot)x64\vulkan\$(Configuration)\</IntDir>
+    <VulkanBuildDir>$(RepoRoot)x64\vulkan\cmake</VulkanBuildDir>
+    <CMakeExe>$(VsInstallRoot)\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe</CMakeExe>
+    <CMakeExe Condition="!Exists('$(CMakeExe)')">cmake.exe</CMakeExe>
+    <VulkanConfigure>"$(CMakeExe)" -S "$(ProjectDir)sources\impl\NVRHI" -B "$(VulkanBuildDir)" -G "Visual Studio 17 2022" -A x64 || exit /b 1</VulkanConfigure>
+    <VulkanCopy>if not exist "$(OutDir)." mkdir "$(OutDir)."
+copy /y "$(VulkanBuildDir)\$(Configuration)\HPL2Vulkan.lib" "$(OutDir)." || exit /b 1</VulkanCopy>
+    <NMakeOutput>$(OutDir)HPL2Vulkan.lib</NMakeOutput>
+    <NMakeBuildCommandLine>$(VulkanConfigure)
+"$(CMakeExe)" --build "$(VulkanBuildDir)" --config $(Configuration) --target HPL2Vulkan --parallel || exit /b 1
+$(VulkanCopy)</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>$(VulkanConfigure)
+"$(CMakeExe)" --build "$(VulkanBuildDir)" --config $(Configuration) --target HPL2Vulkan --parallel --clean-first || exit /b 1
+$(VulkanCopy)</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>if exist "$(VulkanBuildDir)" rmdir /s /q "$(VulkanBuildDir)"
+if exist "$(OutDir)HPL2Vulkan.lib" del /q "$(OutDir)HPL2Vulkan.lib"</NMakeCleanCommandLine>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

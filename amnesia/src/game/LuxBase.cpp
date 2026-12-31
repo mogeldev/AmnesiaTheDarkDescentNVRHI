@@ -1143,7 +1143,12 @@ bool cLuxBase::InitEngine()
     
 	/////////////////////////
 	// Create the engine
-	mpEngine = CreateHPLEngine(eHplAPI_OpenGL, eHplSetup_All, &vars);
+	tString sBackend = mpMainConfig->GetString("Graphics", "RenderBackend", "OpenGL");
+	mpMainConfig->SetString("Graphics", "RenderBackend", sBackend);
+	const char *pBackendOverride = getenv("AMNESIA_RENDER_BACKEND");
+	if(pBackendOverride) sBackend = pBackendOverride;
+
+	mpEngine = CreateHPLEngine(cString::ToLowerCase(sBackend) == "vulkan" ? eHplAPI_Vulkan : eHplAPI_OpenGL, eHplSetup_All, &vars);
 	
 	/////////////////////////
 	// Set up more properties

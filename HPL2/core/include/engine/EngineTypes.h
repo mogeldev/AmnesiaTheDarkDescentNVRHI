@@ -30,7 +30,8 @@ namespace hpl {
 
 	enum eHplAPI
 	{
-		eHplAPI_OpenGL
+		eHplAPI_OpenGL,
+		eHplAPI_Vulkan	// Uses OpenGL if there is no GPU for it
 	};
 
 	//---------------------------------------

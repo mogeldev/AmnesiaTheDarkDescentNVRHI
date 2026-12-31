@@ -32,6 +32,10 @@
 #include "impl/KeyboardSDL.h"
 #include "impl/MouseSDL.h"
 #include "impl/LowLevelGraphicsSDL.h"
+#ifdef WITH_VULKAN
+#include "impl/CreateGraphicsNVRHI.h"
+#pragma comment(lib, "HPL2Vulkan.lib")
+#endif
 #include "impl/LowLevelResourcesSDL.h"
 #include "impl/LowLevelSystemSDL.h"
 #include "impl/LowLevelInputSDL.h"
@@ -57,13 +61,33 @@
 
 namespace hpl {
 
+	static iLowLevelGraphics* CreateLowLevelGraphics(eHplAPI aApi)
+	{
+		if(aApi == eHplAPI_Vulkan)
+		{
+#ifdef WITH_VULKAN
+			iLowLevelGraphics *pGraphics = CreateGraphicsNVRHI();
+			if(pGraphics)
+			{
+				Log(" Render backend: Vulkan\n");
+				return pGraphics;
+			}
+			Warning("Vulkan does not work on this system, using OpenGL instead\n");
+#else
+			Warning("This version was built without Vulkan, using OpenGL instead\n");
+#endif
+		}
+		Log(" Render backend: OpenGL\n");
+		return hplNew( cLowLevelGraphicsSDL,() );
+	}
+
 	//////////////////////////////////////////////////////////////////////////
 	// CONSTRUCTORS
 	//////////////////////////////////////////////////////////////////////////
 
 	//-----------------------------------------------------------------------
 
-	cSDLEngineSetup::cSDLEngineSetup(tFlag alHplSetupFlags)
+	cSDLEngineSetup::cSDLEngineSetup(tFlag alHplSetupFlags, eHplAPI aApi)
 	{
 #if SDL_VERSION_ATLEAST(2,0,0)
 		SDL_SetHint(SDL_HINT_VIDEO_MAC_FULLSCREEN_SPACES, "0");
@@ -115,7 +139,7 @@ namespace hpl {
 		
 		//////////////////////////
 		// Graphics
-		mpLowLevelGraphics = hplNew( cLowLevelGraphicsSDL,() );
+		mpLowLevelGraphics = CreateLowLevelGraphics(aApi);
 		
 		//////////////////////////
 		// Input

@@ -18,6 +18,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "freealut", "HPL2\dependenci
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "openal-soft", "HPL2\dependencies\sources\openal-soft.vcxproj", "{7D0C5B1E-3F0A-4C57-9B52-6A1F5E2C8D43}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "HPL2Vulkan", "HPL2\core\HPL2Vulkan.vcxproj", "{2B9E4F60-8C1D-4A7B-A3E5-91D07C64F8B2}"
+EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "LevelEditor", "HPL2\tools\editors\leveleditor\LevelEditor.vcxproj", "{847113B7-FF3A-43DF-A726-221E2F4AC83C}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "MaterialEditor", "HPL2\tools\editors\materialeditor\MaterialEditor.vcxproj", "{865DA9CA-71D7-46CD-97A2-7F7ACBFDB469}"
@@ -29,6 +31,8 @@ EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "MapView", "HPL2\tools\mapview\MapView.vcxproj", "{E464A8DA-E7E0-45BC-B46A-42991283992E}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ModelView", "HPL2\tools\modelview\ModelView.vcxproj", "{CF2C5DD0-D7F9-47E2-9B83-E93387B6F4E8}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "RenderTest", "HPL2\tools\rendertest\RenderTest.vcxproj", "{5C1A7E92-4B3D-4F68-8E0A-D27F93B1C645}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -102,6 +106,12 @@ Global
 		{7D0C5B1E-3F0A-4C57-9B52-6A1F5E2C8D43}.Release|x64.Build.0 = Release|x64
 		{7D0C5B1E-3F0A-4C57-9B52-6A1F5E2C8D43}.Release|x86.ActiveCfg = Release|Win32
 		{7D0C5B1E-3F0A-4C57-9B52-6A1F5E2C8D43}.Release|x86.Build.0 = Release|Win32
+		{2B9E4F60-8C1D-4A7B-A3E5-91D07C64F8B2}.Debug|x64.ActiveCfg = Debug|x64
+		{2B9E4F60-8C1D-4A7B-A3E5-91D07C64F8B2}.Debug|x64.Build.0 = Debug|x64
+		{2B9E4F60-8C1D-4A7B-A3E5-91D07C64F8B2}.Debug|x86.ActiveCfg = Debug|x64
+		{2B9E4F60-8C1D-4A7B-A3E5-91D07C64F8B2}.Release|x64.ActiveCfg = Release|x64
+		{2B9E4F60-8C1D-4A7B-A3E5-91D07C64F8B2}.Release|x64.Build.0 = Release|x64
+		{2B9E4F60-8C1D-4A7B-A3E5-91D07C64F8B2}.Release|x86.ActiveCfg = Release|x64
 		{847113B7-FF3A-43DF-A726-221E2F4AC83C}.Debug|x64.ActiveCfg = Debug|x64
 		{847113B7-FF3A-43DF-A726-221E2F4AC83C}.Debug|x64.Build.0 = Debug|x64
 		{847113B7-FF3A-43DF-A726-221E2F4AC83C}.Debug|x86.ActiveCfg = Debug|Win32
@@ -150,6 +160,10 @@ Global
 		{CF2C5DD0-D7F9-47E2-9B83-E93387B6F4E8}.Release|x64.Build.0 = Release|x64
 		{CF2C5DD0-D7F9-47E2-9B83-E93387B6F4E8}.Release|x86.ActiveCfg = Release|Win32
 		{CF2C5DD0-D7F9-47E2-9B83-E93387B6F4E8}.Release|x86.Build.0 = Release|Win32
+		{5C1A7E92-4B3D-4F68-8E0A-D27F93B1C645}.Debug|x64.ActiveCfg = Debug|x64
+		{5C1A7E92-4B3D-4F68-8E0A-D27F93B1C645}.Debug|x86.ActiveCfg = Debug|x64
+		{5C1A7E92-4B3D-4F68-8E0A-D27F93B1C645}.Release|x64.ActiveCfg = Release|x64
+		{5C1A7E92-4B3D-4F68-8E0A-D27F93B1C645}.Release|x86.ActiveCfg = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
