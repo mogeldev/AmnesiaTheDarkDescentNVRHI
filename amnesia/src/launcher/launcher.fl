@@ -219,6 +219,20 @@ SetWidgetVisible(GroupAdvancedGfxOptions, true);}
                   xywh {5 5 30 20}
                 }
               }
+              Fl_Choice CBRenderer {
+                label {Renderer:}
+                callback {cLauncherHelper::UpdateConfigFile(this, mpConfigFile, "Graphics", "RenderBackend", tString(CBRenderer->text()));}
+                xywh {490 400 90 20} down_box BORDER_BOX
+              } {
+                MenuItem {} {
+                  label OpenGL
+                  xywh {5 5 34 24}
+                }
+                MenuItem {} {
+                  label Vulkan
+                  xywh {5 5 34 24}
+                }
+              }
             }
             Fl_Group GroupAdvancedGfxOptions {open
               xywh {60 355 585 150} hide deactivate

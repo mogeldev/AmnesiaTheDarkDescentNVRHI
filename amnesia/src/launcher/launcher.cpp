@@ -11609,6 +11609,19 @@ Fl_Menu_Item* cUserInterface::MITQLow = cUserInterface::menu_CBTexQ + 0;
 Fl_Menu_Item* cUserInterface::MITQMed = cUserInterface::menu_CBTexQ + 1;
 Fl_Menu_Item* cUserInterface::MITQHigh = cUserInterface::menu_CBTexQ + 2;
 
+void cUserInterface::cb_CBRenderer_i(Fl_Choice*, void*) {
+  cLauncherHelper::UpdateConfigFile(this, mpConfigFile, "Graphics", "RenderBackend", tString(CBRenderer->text()));
+}
+void cUserInterface::cb_CBRenderer(Fl_Choice* o, void* v) {
+  ((cUserInterface*)(o->parent()->parent()->parent()->parent()->parent()->user_data()))->cb_CBRenderer_i(o,v);
+}
+
+Fl_Menu_Item cUserInterface::menu_CBRenderer[] = {
+ {"OpenGL", 0,  0, 0, 0, FL_NORMAL_LABEL, 0, 14, 0},
+ {"Vulkan", 0,  0, 0, 0, FL_NORMAL_LABEL, 0, 14, 0},
+ {0,0,0,0,0,0,0,0,0}
+};
+
 void cUserInterface::cb_CBAnisotropy_i(Fl_Choice*, void*) {
   int lValue = (long int)CBAnisotropy->mvalue()->user_data();
 cLauncherHelper::UpdateConfigFile(this, mpConfigFile, "Graphics", "TextureAnisotropy", (float)lValue);
@@ -11870,6 +11883,11 @@ Fl_Window* cUserInterface::CreateWindow() {
               CBTexQ->callback((Fl_Callback*)cb_CBTexQ);
               CBTexQ->menu(menu_CBTexQ);
             } // Fl_Choice* CBTexQ
+            { CBRenderer = new Fl_Choice(490, 400, 90, 20, "Renderer:");
+              CBRenderer->down_box(FL_BORDER_BOX);
+              CBRenderer->callback((Fl_Callback*)cb_CBRenderer);
+              CBRenderer->menu(menu_CBRenderer);
+            } // Fl_Choice* CBRenderer
             GroupBasicGfxOptions->end();
           } // Fl_Group* GroupBasicGfxOptions
           { GroupAdvancedGfxOptions = new Fl_Group(60, 355, 585, 150);

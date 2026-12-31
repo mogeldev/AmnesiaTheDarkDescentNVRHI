@@ -660,6 +660,9 @@ void cLauncherHelper::SetInitialValues(cConfigFile* apConfig, cUserInterface* ap
 {
 	apUI->ChBFullScreen->value(apConfig->GetBool("Screen", "FullScreen", true)?1:0);
 
+	// Renderer
+	apUI->CBRenderer->value(cString::ToLowerCase(apConfig->GetString("Graphics", "RenderBackend", "OpenGL"))=="vulkan"?1:0);
+
 	// Shadows
 	SetInitialShadowChoice(apConfig, apUI->CBShadowQ, "Quality");
 	SetInitialShadowChoice(apConfig, apUI->CBShadowRes, "Resolution");

@@ -30,7 +30,7 @@ This is a fork of [NakedAmnesiaTheDarkDescent](https://github.com/atsb/NakedAmne
 
 - **Tested:** the `Release` and `Debug` builds of all these programs for x64. The `Release` game runs with the data of the Steam version on Windows with a GeForce RTX 2080 Ti: the main menu, and loading, saving, loading a save and closing in three levels.
 - **Tested with Vulkan:** on the same system, fixed views of all 33 levels in `maps/main` look the same as with OpenGL, with shadows, fog and post effects. The Vulkan validation layer reports nothing there. The main menu and three levels also run in the game, and saving and loading a save work in one of them.
-- **Launcher:** opening and closing it is tested, changing settings and starting the game from it is not.
+- **Launcher:** opening and closing it and choosing the renderer are tested. The other settings and starting the game from it are not.
 - **Untested:** other graphics cards, a longer playthrough, how the sound is, and running the editors and the viewers.
 
 ## Running the game
@@ -59,7 +59,7 @@ The log can say that a file `does not have right MAP_CACHE version`. This is har
 
 ### Vulkan
 
-Set `RenderBackend="Vulkan"` in the `Graphics` section of `main_settings.cfg`. The entry is there after the first start. The graphics card and its driver need Vulkan 1.3. If they do not have it, the game uses OpenGL and writes the reason to `hpl.log`.
+Choose *Vulkan* as the renderer in the graphic options of the launcher, or set `RenderBackend="Vulkan"` in the `Graphics` section of `main_settings.cfg`. The entry is there after the first start. The graphics card and its driver need Vulkan 1.3. If they do not have it, the game uses OpenGL and writes the reason to `hpl.log`.
 
 Two environment variables help with tests:
 

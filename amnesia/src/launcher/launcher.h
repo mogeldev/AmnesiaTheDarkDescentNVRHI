@@ -130,6 +130,12 @@ public:
   static Fl_Menu_Item *MITQLow;
   static Fl_Menu_Item *MITQMed;
   static Fl_Menu_Item *MITQHigh;
+  Fl_Choice *CBRenderer;
+private:
+  void cb_CBRenderer_i(Fl_Choice*, void*);
+  static void cb_CBRenderer(Fl_Choice*, void*);
+  static Fl_Menu_Item menu_CBRenderer[];
+public:
   Fl_Group *GroupAdvancedGfxOptions;
   Fl_Choice *CBAnisotropy;
 private:
