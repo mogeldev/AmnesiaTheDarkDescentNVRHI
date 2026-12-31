@@ -826,7 +826,7 @@ namespace hpl {
 	void cEngine::CheckIfAppInFocusElseWait()
 	{
 		iLowLevelGraphics *pllGfx = mpGraphics->GetLowLevel();
-		while(	pllGfx->GetWindowInputFocus()==false)
+		while(	pllGfx->GetWindowInputFocus()==false && mpInput->isQuitMessagePosted()==false)
 		{
 			cPlatform::Sleep(100);
 			mpInput->Update(1.0f/10.0f);

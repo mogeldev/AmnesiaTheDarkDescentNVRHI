@@ -498,6 +498,13 @@ void cLuxPreMenu::OnDraw(float afFrameTime)
 
 //-----------------------------------------------------------------------
 
+void cLuxPreMenu::OnQuit()
+{
+	gpBase->mpEngine->Exit();
+}
+
+//-----------------------------------------------------------------------
+
 void cLuxPreMenu::AppLostInputFocus()
 {
 	if(gpBase->mpMapHandler->MapIsLoaded()==false)

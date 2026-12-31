@@ -112,6 +112,8 @@ public:
 
 	void OnDraw(float afFrameTime);
 
+	void OnQuit();
+
 	void ButtonPressed();
 
 	void AppLostInputFocus();
