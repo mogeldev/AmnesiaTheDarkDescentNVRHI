@@ -27,19 +27,17 @@ This is a fork of [NakedAmnesiaTheDarkDescent](https://github.com/atsb/NakedAmne
 | Level, model, material and particle editors, map and model viewer | Build |
 | Linux and macOS | Not supported. The CMake files are from the original release and need folders and libraries that are not in the repository, for example `HPL2/dependencies/OALWrapper` |
 
-- **Tested:** the `Release` and `Debug` builds of all these programs for x64.
-- **Untested:** running the programs.
+- **Tested:** the `Release` and `Debug` builds of all these programs for x64. The `Release` game starts with the data of the Steam version, shows the main menu and closes without errors, on Windows with a GeForce RTX 2080 Ti.
+- **Untested:** playing the levels, sound, and running the launcher, the editors and the viewers.
 
 ## Running the game
 
 This repository has no textures, models, levels, sounds or shaders of the game. You need a legitimate copy.
 
-These steps follow from the code and are not tested yet:
-
 1. Make a copy of your game folder, so that the original stays as it is. The 64-bit libraries can have the same names as the ones of the game.
 2. Copy `AmnesiaTDD.bin.x86_64.exe` from `x64/Release` into the copy, next to the folder `config`.
 3. Copy all `.dll` files from `HPL2/dependencies/lib/Win64` to the same place.
-4. Add a 64-bit `OpenAL32.dll`, which is not part of this repository. You can use [OpenAL Soft](https://openal-soft.org/).
+4. Add a 64-bit `OpenAL32.dll`, which is not part of this repository. You can use [OpenAL Soft](https://openal-soft.org/). Some builds of it, for example from `vcpkg`, also need the `fmt.dll` that comes with them.
 5. Start `AmnesiaTDD.bin.x86_64.exe`.
 
 If Windows misses `VCRUNTIME140.dll` or `MSVCP140.dll`, install the [Visual C++ Redistributable](https://aka.ms/vc14/vc_redist.x64.exe).
@@ -53,6 +51,8 @@ The game keeps its settings, saves and log in a folder below `Amnesia/` in your 
 | `main_settings.cfg` | Main settings, for example graphics and sound |
 | `user_settings.cfg` | Settings of a profile, in the folder of the profile |
 | `hpl.log` | Log of the game |
+
+The log can say that a file `does not have right MAP_CACHE version`. This is harmless. The base project uses its own version number for these files, so the game loads the map without the cache of the original game.
 
 ## Building
 
