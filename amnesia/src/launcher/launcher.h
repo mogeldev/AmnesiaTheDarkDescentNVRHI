@@ -59,6 +59,10 @@ public:
   Fl_Value_Input *ICustomWidth;
   Fl_Value_Input *ICustomHeight;
   Fl_Window *LauncherWindow;
+private:
+  void cb_LauncherWindow_i(Fl_Window*, void*);
+  static void cb_LauncherWindow(Fl_Window*, void*);
+public:
   Fl_Group *TabGeneral;
   Fl_Choice *CBQPreset;
 private:

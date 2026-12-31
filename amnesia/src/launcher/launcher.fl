@@ -69,7 +69,8 @@ o->hide();} open
       }
     }
     Fl_Window LauncherWindow {
-      label {Amnesia: The Dark Descent launcher} open
+      label {Amnesia: The Dark Descent launcher}
+      callback {BCancel->do_callback();} open
       xywh {245 151 694 554} type Single box NO_BOX color 228 when 0
       code0 {LauncherWindow->position(((float)(Fl::w()-LauncherWindow->w()))*0.5f, ((float)(Fl::h()-LauncherWindow->h()))*0.5f);} modal visible
     } {

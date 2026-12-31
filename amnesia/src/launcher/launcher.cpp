@@ -54,6 +54,13 @@ void cUserInterface::cb_Cancel(Fl_Button* o, void* v) {
   ((cUserInterface*)(o->parent()->user_data()))->cb_Cancel_i(o,v);
 }
 
+void cUserInterface::cb_LauncherWindow_i(Fl_Window*, void*) {
+  BCancel->do_callback();
+}
+void cUserInterface::cb_LauncherWindow(Fl_Window* o, void* v) {
+  ((cUserInterface*)(o->user_data()))->cb_LauncherWindow_i(o,v);
+}
+
 #include <FL/Fl_JPEG_Image.H>
 static unsigned char idata_launcher_bg[] =
 {255,216,255,224,0,16,74,70,73,70,0,1,2,1,0,98,0,98,0,0,255,225,18,202,69,
@@ -11800,7 +11807,7 @@ Fl_Window* cUserInterface::CreateWindow() {
   { LauncherWindow = new Fl_Window(694, 554, "Amnesia: The Dark Descent launcher");
     LauncherWindow->box(FL_NO_BOX);
     LauncherWindow->color((Fl_Color)228);
-    LauncherWindow->user_data((void*)(this));
+    LauncherWindow->callback((Fl_Callback*)cb_LauncherWindow, (void*)(this));
     LauncherWindow->when(FL_WHEN_NEVER);
     { Fl_Group* o = new Fl_Group(0, 0, 695, 555);
       o->color(FL_BACKGROUND2_COLOR);
