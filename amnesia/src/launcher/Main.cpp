@@ -26,14 +26,14 @@
 #ifdef WIN32
 	#include <Windows.h>
 #endif
+#if !USE_SDL2
 #include <GL/gl.h>
 #include <GL/glu.h>
-#if USE_SDL2
-#include <SDL2/SDL.h>
-#elif defined WIN32
+#if defined WIN32
 #include "glut.h"
 #elif defined __linux__
 #include <GL/glx.h>
+#endif
 #endif
 
 
@@ -256,29 +256,7 @@ bool LoadLanguage(cEngine* apEngine, const tString& asName, bool abForceReload)
 }
 
 #if USE_SDL2
-#include <SDL2/SDL.h>
-
-tString SDL2GetRenderer() {
-    SDL_Init(SDL_INIT_VIDEO);
-    SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
-    SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8);
-    SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
-    SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 8);
-    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-    SDL_GL_SetAttribute(SDL_GL_ACCELERATED_VISUAL, 1);
-
-    SDL_Window* sdlwin = SDL_CreateWindow("GL Info",0, 0, 50, 50, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
-    SDL_GLContext sdlctx = SDL_GL_CreateContext(sdlwin);
-    tString ret;
-    const char* pCardString = (const char*)glGetString(GL_RENDERER);
-    if (pCardString)
-    {
-        ret = pCardString;
-    }
-    SDL_GL_DeleteContext(sdlctx);
-    SDL_DestroyWindow(sdlwin);
-    return ret;
-}
+// The engine knows the name, see GetGraphicsDeviceName
 #elif defined __linux__
 tString LinuxGetRenderer() {
 	Display *dpy = XOpenDisplay(NULL);
@@ -375,7 +353,7 @@ int hplMain(const tString &asCommandLine)
 	cQualityChooser* pChooser = hplNew(cQualityChooser,("launcher/launcher_card_database.cfg"));
 
 #if USE_SDL2
-    tString sCardString = SDL2GetRenderer();
+    tString sCardString = GetGraphicsDeviceName();
 #elif defined WIN32
 	// Temp GLUT retrieval of the card string.
 	int argc = 1;
