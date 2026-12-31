@@ -14,7 +14,7 @@
 
 The engine and game code of *Amnesia: The Dark Descent* for 64-bit Windows. You need your own copy of the game to play.
 
-This is a fork of [NakedAmnesiaTheDarkDescent](https://github.com/atsb/NakedAmnesiaTheDarkDescent) by atsb, which serves as its base. The goal of the fork is a renderer built on [NVRHI](https://github.com/NVIDIA-RTX/NVRHI), the rendering interface from NVIDIA. **This renderer is not in the code yet.** For now, the code is the same as in the base project.
+This is a fork of [NakedAmnesiaTheDarkDescent](https://github.com/atsb/NakedAmnesiaTheDarkDescent) by atsb, which serves as its base. The goal of the fork is a renderer built on [NVRHI](https://github.com/NVIDIA-RTX/NVRHI), the rendering interface from NVIDIA. **This renderer is not in the code yet.** For now, the fork only fixes the build of the base project.
 
 ## State
 
@@ -23,12 +23,12 @@ This is a fork of [NakedAmnesiaTheDarkDescent](https://github.com/atsb/NakedAmne
 | Game, Windows x64 | Builds with Visual Studio 2022, see [Building](#building) |
 | OpenGL renderer | The only renderer |
 | Vulkan renderer (NVRHI) | Planned |
-| Launcher | Does not build without the MFC headers (`afxres.h`) |
-| Level, model, material and particle editors | In the solution, untested |
-| Linux and macOS | The CMake files are from the original release and do not work at the moment, because `HPL2/dependencies/OALWrapper` is missing |
+| Launcher | Builds, but starts `Amnesia.exe` and not the game of this build |
+| Level, model, material and particle editors, map and model viewer | Build |
+| Linux and macOS | Not supported. The CMake files are from the original release and need folders and libraries that are not in the repository, for example `HPL2/dependencies/OALWrapper` |
 
-- **Tested:** the `Release` build of the game for x64.
-- **Untested:** running the game with this build, and the `Debug` build.
+- **Tested:** the `Release` and `Debug` builds of all these programs for x64.
+- **Untested:** running the programs.
 
 ## Running the game
 
@@ -63,17 +63,19 @@ Run this in the *Developer PowerShell for VS 2022*:
 ```powershell
 git clone https://github.com/mogeldev/AmnesiaTheDarkDescentNVRHI.git
 cd AmnesiaTheDarkDescentNVRHI
-
-# DevIL looks for libpng in a folder that is not in the repository
-mkdir HPL2/dependencies/sources/DevIL/lib
-copy HPL2/dependencies/lib/Win64/libpng16.lib HPL2/dependencies/sources/DevIL/lib/
-
-msbuild Amnesia.sln /t:Lux /p:Configuration=Release /p:Platform=x64 /m
+msbuild Amnesia.sln /p:Configuration=Release /p:Platform=x64 /m
 ```
 
-The game is `x64/Release/AmnesiaTDD.bin.x86_64.exe`.
+The game is `x64/Release/AmnesiaTDD.bin.x86_64.exe`, and the editors and viewers are next to it. To build only the game, add `/t:Lux`. With `Configuration=Debug`, the game is `x64/Debug/Lux.exe`.
 
-- Without the `libpng16.lib` step, the build stops with `LNK1181`.
+The launcher is not in the solution. Build it after the game, with the same configuration:
+
+```powershell
+msbuild amnesia/src/launcher/Launcher.vcxproj /p:Configuration=Release /p:Platform=x64 /m
+```
+
+It is then in `amnesia/redist`.
+
 - The FBX SDK is not needed. The FBX loader is turned off in the code.
 - The solution also has x86 configurations, but the repository only has the prebuilt libraries for x64.
 

@@ -98,7 +98,7 @@
     <ClCompile>
       <Optimization>Disabled</Optimization>
       <AdditionalIncludeDirectories>..\..\..\HPL2\dependencies\include;..\..\..\HPL2\core\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_WINDOWS;MEMORY_MANAGER_ACTIVE;USE_GAMEPAD;USE_SDL2;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
       <PrecompiledHeader>
@@ -107,9 +107,9 @@
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
     </ClCompile>
     <Link>
-      <AdditionalDependencies>opengl32.lib;HPL2_Debug.lib;fltk.lib;wsock32.lib;comctl32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>dbghelp.lib;DevIL.lib;jpeg.lib;libpng16.lib;fltk_images.lib;freealut.lib;libtheora.lib;libvorbis.lib;libvorbisfile.lib;libogg.lib;SDL2.lib;glew32.lib;opengl32.lib;glu32.lib;HPL2.lib;fltk.lib;wsock32.lib;comctl32.lib;zlib.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <OutputFile>../../redist/Launcher_d.exe</OutputFile>
-      <AdditionalLibraryDirectories>..\..\..\HPL_2\lib;..\..\..\HPL_2\dependencies\lib\win32;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>..\..\..\x64\Debug;..\..\..\HPL2\dependencies\lib\Win64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <ProgramDatabaseFile>$(OutDir)Launcher.pdb</ProgramDatabaseFile>
       <SubSystem>Windows</SubSystem>
@@ -154,7 +154,7 @@
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
     </ClCompile>
     <Link>
-      <AdditionalDependencies>freealut.lib;libtheora.lib;libvorbis.lib;libvorbisfile.lib;libogg.lib;SDL2.lib;glew32.lib;opengl32.lib;glu32.lib;HPL2.lib;fltk.lib;wsock32.lib;comctl32.lib;zlib.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>DevIL.lib;jpeg.lib;libpng16.lib;fltk_images.lib;freealut.lib;libtheora.lib;libvorbis.lib;libvorbisfile.lib;libogg.lib;SDL2.lib;glew32.lib;opengl32.lib;glu32.lib;HPL2.lib;fltk.lib;wsock32.lib;comctl32.lib;zlib.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <OutputFile>..\..\redist\Launcher.exe</OutputFile>
       <AdditionalLibraryDirectories>..\..\..\x64\Release;..\..\..\HPL2\lib;..\..\..\HPL2\dependencies\lib\Win64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <IgnoreEmbeddedIDL>false</IgnoreEmbeddedIDL>
