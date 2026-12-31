@@ -29,8 +29,9 @@ This is a fork of [NakedAmnesiaTheDarkDescent](https://github.com/atsb/NakedAmne
 | Linux and macOS | Not supported. The CMake files are from the original release and need folders and libraries that are not in the repository, for example `HPL2/dependencies/OALWrapper` |
 
 - **Tested:** the `Release` and `Debug` builds of all these programs for x64. The `Release` game runs with the data of the Steam version on Windows with a GeForce RTX 2080 Ti: the main menu, and loading, saving, loading a save and closing in three levels.
-- **Tested with Vulkan:** on the same system, fixed views of seven levels look the same as with OpenGL, with shadows, fog and post effects. The Vulkan validation layer reports nothing there. The main menu and three levels also run in the game.
-- **Untested:** saving and loading with Vulkan, the other levels with Vulkan, other graphics cards, a longer playthrough, how the sound is, and running the launcher, the editors and the viewers.
+- **Tested with Vulkan:** on the same system, fixed views of all 33 levels in `maps/main` look the same as with OpenGL, with shadows, fog and post effects. The Vulkan validation layer reports nothing there. The main menu and three levels also run in the game, and saving and loading a save work in one of them.
+- **Launcher:** opening and closing it is tested, changing settings and starting the game from it is not.
+- **Untested:** other graphics cards, a longer playthrough, how the sound is, and running the editors and the viewers.
 
 ## Running the game
 
