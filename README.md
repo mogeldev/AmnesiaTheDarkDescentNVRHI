@@ -1,16 +1,104 @@
-Amnesia: The Dark Descent Source Code
-=======================
+<h1 align="center">Amnesia: The Dark Descent NVRHI</h1>
 
-Currently the engine uses fbx sdk 2012 which isn't avalable anymore which means the engine wont compile. If you want to give a shot anyway you can find the sdk here:
-https://www.autodesk.com/fbx
+<p align="center">
+  <strong>64-bit port of <em>Amnesia: The Dark Descent</em> (HPL2), with a Vulkan renderer planned</strong>
+</p>
 
+<p align="center">
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPLv3" />
+  </a>
+  <img src="https://img.shields.io/badge/Platform-Windows%20x64-2ea44f" alt="Platform: Windows x64" />
+  <img src="https://img.shields.io/badge/State-Early-orange" alt="State: early" />
+</p>
 
-Other than that, here is almost everything you need to build Amnesia: The Dark Descent. Included are project files for Visual Studio 2010 and CMake for Linux & macOS. 
+The engine and game code of *Amnesia: The Dark Descent* for 64-bit Windows. You need your own copy of the game to play.
 
-Contributing Code
------------------
-We encourage everyone to contribute code to this project, so just sign up for a github account, create a fork and hack away at the codebase.
+This is a fork of [NakedAmnesiaTheDarkDescent](https://github.com/atsb/NakedAmnesiaTheDarkDescent) by atsb, which serves as its base. The goal of the fork is a renderer built on [NVRHI](https://github.com/NVIDIA-RTX/NVRHI), the rendering interface from NVIDIA. **This renderer is not in the code yet.** For now, the code is the same as in the base project.
 
-License Information
--------------------
-All code is under the GPL Version 3 license. Read the LICENSE file for terms of use of the license.
+## State
+
+| Part | State |
+|---|---|
+| Game, Windows x64 | Builds with Visual Studio 2022, see [Building](#building) |
+| OpenGL renderer | The only renderer |
+| Vulkan renderer (NVRHI) | Planned |
+| Launcher | Does not build without the MFC headers (`afxres.h`) |
+| Level, model, material and particle editors | In the solution, untested |
+| Linux and macOS | The CMake files are from the original release and do not work at the moment, because `HPL2/dependencies/OALWrapper` is missing |
+
+- **Tested:** the `Release` build of the game for x64.
+- **Untested:** running the game with this build, and the `Debug` build.
+
+## Running the game
+
+This repository has no textures, models, levels, sounds or shaders of the game. You need a legitimate copy.
+
+These steps follow from the code and are not tested yet:
+
+1. Make a copy of your game folder, so that the original stays as it is. The 64-bit libraries can have the same names as the ones of the game.
+2. Copy `AmnesiaTDD.bin.x86_64.exe` from `x64/Release` into the copy, next to the folder `config`.
+3. Copy all `.dll` files from `HPL2/dependencies/lib/Win64` to the same place.
+4. Add a 64-bit `OpenAL32.dll`, which is not part of this repository. You can use [OpenAL Soft](https://openal-soft.org/).
+5. Start `AmnesiaTDD.bin.x86_64.exe`.
+
+If Windows misses `VCRUNTIME140.dll` or `MSVCP140.dll`, install the [Visual C++ Redistributable](https://aka.ms/vc14/vc_redist.x64.exe).
+
+## Settings
+
+The game keeps its settings, saves and log in a folder below `Amnesia/` in your documents folder. The entry `MainSaveFolder` in `config/main_init.cfg` of the game sets its name. If the original game uses the same folder, make a backup of your saves first.
+
+| File | Description |
+|---|---|
+| `main_settings.cfg` | Main settings, for example graphics and sound |
+| `user_settings.cfg` | Settings of a profile, in the folder of the profile |
+| `hpl.log` | Log of the game |
+
+## Building
+
+You need Git and Visual Studio 2022 or its Build Tools with *Desktop development with C++* (toolset v143) and a Windows SDK.
+
+Run this in the *Developer PowerShell for VS 2022*:
+
+```powershell
+git clone https://github.com/mogeldev/AmnesiaTheDarkDescentNVRHI.git
+cd AmnesiaTheDarkDescentNVRHI
+
+# DevIL looks for libpng in a folder that is not in the repository
+mkdir HPL2/dependencies/sources/DevIL/lib
+copy HPL2/dependencies/lib/Win64/libpng16.lib HPL2/dependencies/sources/DevIL/lib/
+
+msbuild Amnesia.sln /t:Lux /p:Configuration=Release /p:Platform=x64 /m
+```
+
+The game is `x64/Release/AmnesiaTDD.bin.x86_64.exe`.
+
+- Without the `libpng16.lib` step, the build stops with `LNK1181`.
+- The FBX SDK is not needed. The FBX loader is turned off in the code.
+- The solution also has x86 configurations, but the repository only has the prebuilt libraries for x64.
+
+### Folders
+
+| Folder | Content |
+|---|---|
+| `HPL2/core` | The engine |
+| `HPL2/dependencies` | Headers, sources and x64 libraries of the dependencies |
+| `HPL2/tools` | Editors, viewers and converters |
+| `amnesia/src/game` | The game (project `Lux`) |
+| `amnesia/src/launcher` | The launcher |
+
+## What comes from the base project
+
+The base project made the original source code build for 64-bit Windows, and this fork builds on that work:
+
+- **64-bit port** with project files for Visual Studio 2022
+- **No NVIDIA Cg libraries** to link. The game already used GLSL shaders
+- **No FBX SDK**, which was needed before and is hard to get in the old version
+- **Dependencies in the repository**, as source code or as x64 libraries
+
+## Credits and license
+
+- **Frictional Games** for the original game and its source code: [AmnesiaTheDarkDescent](https://github.com/FrictionalGames/AmnesiaTheDarkDescent)
+- **atsb** for the project that this fork is based on
+
+The code is under the [GPLv3](LICENSE), like the original release. The game assets remain the property of Frictional Games.
