@@ -37,7 +37,7 @@ This repository has no textures, models, levels, sounds or shaders of the game. 
 1. Make a copy of your game folder, so that the original stays as it is. The 64-bit libraries can have the same names as the ones of the game.
 2. Copy `AmnesiaTDD.bin.x86_64.exe` from `x64/Release` into the copy, next to the folder `config`.
 3. Copy all `.dll` files from `HPL2/dependencies/lib/Win64` to the same place.
-4. Add a 64-bit `OpenAL32.dll`, which is not part of this repository. You can use [OpenAL Soft](https://openal-soft.org/). Some builds of it, for example from `vcpkg`, also need the `fmt.dll` that comes with them.
+4. Copy `OpenAL32.dll` from `x64/Release` to the same place. The build makes it from the included [OpenAL Soft](https://openal-soft.org/).
 5. Start `AmnesiaTDD.bin.x86_64.exe`.
 
 If Windows misses `VCRUNTIME140.dll` or `MSVCP140.dll`, install the [Visual C++ Redistributable](https://aka.ms/vc14/vc_redist.x64.exe).
@@ -56,7 +56,7 @@ The log can say that a file `does not have right MAP_CACHE version`. This is har
 
 ## Building
 
-You need Git and Visual Studio 2022 or its Build Tools with *Desktop development with C++* (toolset v143) and a Windows SDK.
+You need Git and Visual Studio 2022 or its Build Tools with *Desktop development with C++* (toolset v143), *C++ CMake tools for Windows* and a Windows SDK. CMake is only used for OpenAL Soft, the solution starts it by itself.
 
 Run this in the *Developer PowerShell for VS 2022*:
 
@@ -102,5 +102,6 @@ The base project made the original source code build for 64-bit Windows, and thi
 
 - **Frictional Games** for the original game and its source code: [AmnesiaTheDarkDescent](https://github.com/FrictionalGames/AmnesiaTheDarkDescent)
 - **atsb** for the project that this fork is based on
+- **OpenAL Soft** 1.25.2 for sound, unchanged in `HPL2/dependencies/sources/openal-soft`, under the [LGPL](HPL2/dependencies/sources/openal-soft/COPYING) with some parts under other licenses in the same folder
 
 The code is under the [GPLv3](LICENSE), like the original release. The game assets remain the property of Frictional Games.

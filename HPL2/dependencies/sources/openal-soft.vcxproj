@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Builds the unchanged sources in openal-soft with CMake. Debug also uses the Release library. -->
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>16.0</VCProjectVersion>
+    <Keyword>MakeFileProj</Keyword>
+    <ProjectGuid>{7d0c5b1e-3f0a-4c57-9b52-6a1f5e2c8d43}</ProjectGuid>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Makefile</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <RepoRoot>$([System.IO.Path]::GetFullPath('$(ProjectDir)..\..\..\'))</RepoRoot>
+    <OutDir Condition="'$(Platform)'=='x64'">$(RepoRoot)x64\$(Configuration)\</OutDir>
+    <OutDir Condition="'$(Platform)'=='Win32'">$(RepoRoot)$(Configuration)\</OutDir>
+    <IntDir>$(RepoRoot)x64\openal-soft\$(Platform)\$(Configuration)\</IntDir>
+    <OpenALBuildDir>$(RepoRoot)x64\openal-soft\$(Platform)\cmake</OpenALBuildDir>
+    <CMakeExe>$(VsInstallRoot)\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe</CMakeExe>
+    <CMakeExe Condition="!Exists('$(CMakeExe)')">cmake.exe</CMakeExe>
+    <OpenALConfigure>"$(CMakeExe)" -S "$(ProjectDir)openal-soft" -B "$(OpenALBuildDir)" -G "Visual Studio 17 2022" -A $(Platform) -DALSOFT_UTILS=OFF -DALSOFT_EXAMPLES=OFF -DALSOFT_TESTS=OFF -DALSOFT_INSTALL=OFF -DALSOFT_UPDATE_BUILD_VERSION=OFF || exit /b 1</OpenALConfigure>
+    <OpenALCopy>if not exist "$(OutDir)." mkdir "$(OutDir)."
+copy /y "$(OpenALBuildDir)\Release\OpenAL32.dll" "$(OutDir)." || exit /b 1
+copy /y "$(OpenALBuildDir)\Release\OpenAL32.lib" "$(OutDir)." || exit /b 1</OpenALCopy>
+    <NMakeOutput>$(OutDir)OpenAL32.lib</NMakeOutput>
+    <NMakeBuildCommandLine>$(OpenALConfigure)
+"$(CMakeExe)" --build "$(OpenALBuildDir)" --config Release --parallel || exit /b 1
+$(OpenALCopy)</NMakeBuildCommandLine>
+    <NMakeReBuildCommandLine>$(OpenALConfigure)
+"$(CMakeExe)" --build "$(OpenALBuildDir)" --config Release --parallel --clean-first || exit /b 1
+$(OpenALCopy)</NMakeReBuildCommandLine>
+    <NMakeCleanCommandLine>if exist "$(OpenALBuildDir)" rmdir /s /q "$(OpenALBuildDir)"
+if exist "$(OutDir)OpenAL32.dll" del /q "$(OutDir)OpenAL32.dll"
+if exist "$(OutDir)OpenAL32.lib" del /q "$(OutDir)OpenAL32.lib"</NMakeCleanCommandLine>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

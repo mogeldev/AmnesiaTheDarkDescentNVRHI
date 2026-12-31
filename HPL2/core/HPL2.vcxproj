@@ -798,6 +798,9 @@
     <ProjectReference Include="..\dependencies\sources\Newton\Newton.vcxproj">
       <Project>{bfb0e28b-c289-4982-a6f0-c19cb3a57141}</Project>
     </ProjectReference>
+    <ProjectReference Include="..\dependencies\sources\openal-soft.vcxproj">
+      <Project>{7d0c5b1e-3f0a-4c57-9b52-6a1f5e2c8d43}</Project>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
