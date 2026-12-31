@@ -23,7 +23,7 @@ This is a fork of [NakedAmnesiaTheDarkDescent](https://github.com/atsb/NakedAmne
 | Game, Windows x64 | Builds with Visual Studio 2022, see [Building](#building) |
 | OpenGL renderer | The only renderer |
 | Vulkan renderer (NVRHI) | Planned |
-| Launcher | Builds, but starts `Amnesia.exe` and not the game of this build |
+| Launcher | Builds. It starts `AmnesiaTDD.bin.x86_64.exe` from the same folder |
 | Level, model, material and particle editors, map and model viewer | Build |
 | Linux and macOS | Not supported. The CMake files are from the original release and need folders and libraries that are not in the repository, for example `HPL2/dependencies/OALWrapper` |
 

@@ -453,7 +453,7 @@ int hplMain(const tString &asCommandLine)
 	// Set up game exe
 	tWString sGameExe;
 #ifdef WIN32
-	sGameExe = _W("Amnesia.exe");
+	sGameExe = _W("AmnesiaTDD.bin.x86_64.exe");
 #elif __linux__
 	#if (defined(i386) && !defined(__LP64__))
 		sGameExe = _W("./Amnesia.bin.x86");
