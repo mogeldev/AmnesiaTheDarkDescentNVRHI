@@ -317,9 +317,8 @@ void cLuxMapHandler::OnQuit()
         gpBase->SetCustomStory(NULL);
     }
 
-    //Start up menu again
-    gpBase->mpMainMenu->OnLeaveContainer("");
-    gpBase->mpMainMenu->OnEnterContainer("");
+    //Quit Game
+    gpBase->mpEngine->Exit();
 }
 
 

@@ -27,8 +27,8 @@ This is a fork of [NakedAmnesiaTheDarkDescent](https://github.com/atsb/NakedAmne
 | Level, model, material and particle editors, map and model viewer | Build |
 | Linux and macOS | Not supported. The CMake files are from the original release and need folders and libraries that are not in the repository, for example `HPL2/dependencies/OALWrapper` |
 
-- **Tested:** the `Release` and `Debug` builds of all these programs for x64. The `Release` game starts with the data of the Steam version, shows the main menu and closes without errors, on Windows with a GeForce RTX 2080 Ti.
-- **Untested:** playing the levels, sound, and running the launcher, the editors and the viewers.
+- **Tested:** the `Release` and `Debug` builds of all these programs for x64. The `Release` game runs with the data of the Steam version on Windows with a GeForce RTX 2080 Ti: the main menu, and loading, saving, loading a save and closing in three levels.
+- **Untested:** a longer playthrough, how the sound is, and running the launcher, the editors and the viewers.
 
 ## Running the game
 
