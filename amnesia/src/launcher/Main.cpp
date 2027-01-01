@@ -23,12 +23,10 @@
 #endif
 #include <windows.h>
 
-#define SDL_MAIN_HANDLED
-#include <SDL.h>
-#include <SDL_syswm.h>
+#include <SDL3/SDL.h>
 #include <imgui.h>
-#include <imgui_impl_sdl2.h>
-#include <imgui_impl_sdlrenderer2.h>
+#include <imgui_impl_sdl3.h>
+#include <imgui_impl_sdlrenderer3.h>
 #include <imgui_stdlib.h>
 
 #include "Options.h"
@@ -89,7 +87,6 @@ static SDL_Texture* LoadBackground(SDL_Renderer *apRenderer)
 	SDL_Texture *pTexture = SDL_CreateTexture(apRenderer, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, lWidth, lHeight);
 	if(!pTexture) return nullptr;
 	SDL_UpdateTexture(pTexture, nullptr, vPixels.data(), lWidth * 4);
-	SDL_SetTextureScaleMode(pTexture, SDL_ScaleModeLinear);
 	return pTexture;
 }
 
@@ -97,13 +94,13 @@ static void DrawBackground(SDL_Texture *apBackground)
 {
 	if(!apBackground) return;
 	// Fill the window and keep the shape of the picture.
-	int lWidth = 1, lHeight = 1;
-	SDL_QueryTexture(apBackground, nullptr, nullptr, &lWidth, &lHeight);
+	float fWidth = 1, fHeight = 1;
+	SDL_GetTextureSize(apBackground, &fWidth, &fHeight);
 	const ImVec2 vSize = ImGui::GetIO().DisplaySize;
-	const float fScale = std::max(vSize.x / lWidth, vSize.y / lHeight);
-	const float fX = (vSize.x - lWidth * fScale) * 0.5f;
+	const float fScale = std::max(vSize.x / fWidth, vSize.y / fHeight);
+	const float fX = (vSize.x - fWidth * fScale) * 0.5f;
 	ImDrawList *pList = ImGui::GetBackgroundDrawList();
-	pList->AddImage((ImTextureID)(intptr_t)apBackground, ImVec2(fX, 0), ImVec2(fX + lWidth * fScale, lHeight * fScale));
+	pList->AddImage((ImTextureID)(intptr_t)apBackground, ImVec2(fX, 0), ImVec2(fX + fWidth * fScale, fHeight * fScale));
 	pList->AddRectFilled(ImVec2(0, 0), vSize, IM_COL32(12, 8, 5, 110));
 }
 
@@ -249,9 +246,8 @@ static void SetupFolder(const char *apId, std::string &asFolder, bool abTarget)
 	ImGui::SameLine(0, fSpace);
 	if(ImGui::Button("Browse", ImVec2(fButton, 0)))
 	{
-		SDL_SysWMinfo info;
-		SDL_VERSION(&info.version);
-		const std::string sPicked = PickFolder(SDL_GetWindowWMInfo(gpWindow, &info) ? info.info.win.window : nullptr, asFolder);
+		void *pHandle = SDL_GetPointerProperty(SDL_GetWindowProperties(gpWindow), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr);
+		const std::string sPicked = PickFolder((HWND)pHandle, asFolder);
 		if(!sPicked.empty())
 		{
 			asFolder = abTarget ? GetTargetIn(sPicked, gsProgramDir) : sPicked;
@@ -518,25 +514,23 @@ static std::string GetProgramDir()
 
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 {
-	SDL_SetMainReady();
-	SDL_SetHint(SDL_HINT_WINDOWS_DPI_AWARENESS, "permonitorv2");
-	if(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0)
+	if(!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD))
 	{
 		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, gpTitle, SDL_GetError(), nullptr);
 		return 1;
 	}
 
-	float fDpi = 96.0f;
-	if(SDL_GetDisplayDPI(0, nullptr, &fDpi, nullptr) != 0) fDpi = 96.0f;
-	const float fScale = std::max(fDpi / 96.0f, 1.0f);
-	gpWindow = SDL_CreateWindow("Amnesia: The Dark Descent NVRHI Launcher", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-		(int)(1040 * fScale), (int)(720 * fScale), SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
-	SDL_Renderer *pRenderer = gpWindow ? SDL_CreateRenderer(gpWindow, -1, SDL_RENDERER_PRESENTVSYNC) : nullptr;
+	const float fScale = std::max(SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay()), 1.0f);
+	gpWindow = SDL_CreateWindow("Amnesia: The Dark Descent NVRHI Launcher",
+		(int)(1040 * fScale), (int)(720 * fScale), SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+	SDL_Renderer *pRenderer = gpWindow ? SDL_CreateRenderer(gpWindow, nullptr) : nullptr;
 	if(!pRenderer)
 	{
 		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, gpTitle, SDL_GetError(), nullptr);
 		return 1;
 	}
+	SDL_SetRenderVSync(pRenderer, 1);
+	SDL_SetWindowPosition(gpWindow, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
 	SDL_SetWindowMinimumSize(gpWindow, (int)(760 * fScale), (int)(480 * fScale));
 
 	gsGameDir = gsProgramDir = GetProgramDir();
@@ -546,12 +540,12 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 	ImGui::GetIO().IniFilename = nullptr;
 	ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 	// The font of Windows is easier to read and has more letters, for example for the names of sound devices.
-	const char *pWindows = SDL_getenv("WINDIR");
+	const char *pWindows = getenv("WINDIR");
 	const std::string sFont = std::string(pWindows ? pWindows : "") + "/Fonts/segoeui.ttf";
 	if(!pWindows || !FileExists(sFont) || !ImGui::GetIO().Fonts->AddFontFromFileTTF(sFont.c_str())) ImGui::GetIO().Fonts->AddFontDefaultVector();
 	SetStyle(fScale);
-	ImGui_ImplSDL2_InitForSDLRenderer(gpWindow, pRenderer);
-	ImGui_ImplSDLRenderer2_Init(pRenderer);
+	ImGui_ImplSDL3_InitForSDLRenderer(gpWindow, pRenderer);
+	ImGui_ImplSDLRenderer3_Init(pRenderer);
 
 	if(FileExists(gsGameDir + "resources.cfg"))
 	{
@@ -568,11 +562,11 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 		SDL_Event event;
 		while(SDL_PollEvent(&event))
 		{
-			if(event.type == SDL_QUIT) bClose = true;
-			else if(event.type == SDL_CONTROLLERDEVICEADDED) SDL_GameControllerOpen(event.cdevice.which);
+			if(event.type == SDL_EVENT_QUIT) bClose = true;
+			else if(event.type == SDL_EVENT_GAMEPAD_ADDED) SDL_OpenGamepad(event.gdevice.which);
 
 			if(IsWaitingForButton()) HandleWaiting(event);
-			else ImGui_ImplSDL2_ProcessEvent(&event);
+			else ImGui_ImplSDL3_ProcessEvent(&event);
 		}
 		if(SDL_GetWindowFlags(gpWindow) & SDL_WINDOW_MINIMIZED)
 		{
@@ -580,8 +574,8 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 			if(!bClose) continue;
 		}
 
-		ImGui_ImplSDLRenderer2_NewFrame();
-		ImGui_ImplSDL2_NewFrame();
+		ImGui_ImplSDLRenderer3_NewFrame();
+		ImGui_ImplSDL3_NewFrame();
 		ImGui::NewFrame();
 		DrawBackground(pBackground);
 		if(gSetup.mbActive)
@@ -593,12 +587,12 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 		ImGui::Render();
 		SDL_SetRenderDrawColor(pRenderer, 20, 14, 10, 255);
 		SDL_RenderClear(pRenderer);
-		ImGui_ImplSDLRenderer2_RenderDrawData(ImGui::GetDrawData(), pRenderer);
+		ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), pRenderer);
 		SDL_RenderPresent(pRenderer);
 	}
 
-	ImGui_ImplSDLRenderer2_Shutdown();
-	ImGui_ImplSDL2_Shutdown();
+	ImGui_ImplSDLRenderer3_Shutdown();
+	ImGui_ImplSDL3_Shutdown();
 	ImGui::DestroyContext();
 	SDL_Quit();
 	return 0;

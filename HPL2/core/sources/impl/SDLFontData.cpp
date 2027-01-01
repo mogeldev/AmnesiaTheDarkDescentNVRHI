@@ -311,7 +311,7 @@ namespace hpl {
 		pBmp->SetBytesPerPixel(4);
 		pBmp->GetData(0,0)->SetData(PixBuffer,vSize.x*vSize.y * 4);
 
-		SDL_FreeSurface(pTempSurface);
+		SDL_DestroySurface(pTempSurface);
 
 		//////////////////////////
 		//Create Image
@@ -329,7 +329,7 @@ namespace hpl {
 		cGlyph* pGlyph = CreateGlyph(pImage,vOffset,vSize,alFontSize,lAdvance);
 
 		hplDelete(pBmp);
-		SDL_FreeSurface(pGlyphSurface);
+		SDL_DestroySurface(pGlyphSurface);
 
 		return pGlyph;
 	}*/

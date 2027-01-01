@@ -57,6 +57,7 @@ namespace hpl {
 
 		cVector2l mvMouseAbsPos;
 		cVector2l mvMouseRelPos;
+		cVector2f mvMouseRelRest;
 
 		std::vector<bool> mvMButtonArray;
 

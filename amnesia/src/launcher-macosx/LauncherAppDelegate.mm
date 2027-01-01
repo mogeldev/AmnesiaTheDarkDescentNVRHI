@@ -36,7 +36,7 @@
 
 #import "HPLMinimal.h"
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 
 using namespace hpl;
 
@@ -199,7 +199,7 @@ AspectRatio AspectRatioForResolution(int w, int h) {
     } else if (_mode.isFullScreenDesktop()) {
         label = [NSString stringWithFormat:@"%@ %s",
                  kTranslate(@"OptionsMenu", @"FullScreenDesktop"),
-                 SDL_GetDisplayName(_mode.mlDisplay)];
+                 hpl::cString::To8Char(hpl::cPlatform::GetDisplayName(_mode.mlDisplay)).c_str()];
     } else {
         label = [NSString stringWithFormat:@"%dx%d [%d:%d]",
                  _mode.mvScreenSize.x, _mode.mvScreenSize.y, ratio.w, ratio.h];
@@ -260,11 +260,7 @@ bool InitPaths(const hpl::tWString &asConfigfile) {
 	
 	
 	//Get the config file paths
-#if USE_SDL2
 	gsDefaultMainConfigPath = pInitCfg->GetStringW("ConfigFiles", "DefaultMainSettingsSDL2",_W(""));
-#else
-	gsDefaultMainConfigPath = pInitCfg->GetStringW("ConfigFiles", "DefaultMainSettings",_W(""));
-#endif
 	
 	// Get presets paths
 	gsDefaultMainConfigPathLow = pInitCfg->GetStringW("ConfigFiles", "DefaultMainSettingsLow",_W(""));
@@ -325,7 +321,7 @@ SDL_GLContext sdlcontext = 0;
 {
     [mainWindow makeKeyAndOrderFront:self];
 
-    SDL_GL_DeleteContext(sdlcontext);
+    SDL_GL_DestroyContext(sdlcontext);
     SDL_DestroyWindow(sdlwin);
 }
 
@@ -457,7 +453,6 @@ SDL_GLContext sdlcontext = 0;
     SDL_GL_SetAttribute(SDL_GL_ACCELERATED_VISUAL, 1);
 
     sdlwin = SDL_CreateWindow("GL Info",
-                                          SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
                                           100, 100,
                                           SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
 

@@ -130,6 +130,7 @@ The base project made the original source code build for 64-bit Windows, and thi
 - **atsb** for the project that this fork is based on
 - **OpenAL Soft** 1.25.2 for sound, unchanged in `HPL2/dependencies/sources/openal-soft`, under the [LGPL](HPL2/dependencies/sources/openal-soft/COPYING) with some parts under other licenses in the same folder
 - **NVRHI**, **glslang** 16.7.0 and **Vulkan-Headers** 1.4.363 for the Vulkan renderer, in `HPL2/dependencies/sources` without the parts that are not needed. Their licenses are in the same folders: [NVRHI](HPL2/dependencies/sources/nvrhi/LICENSE.txt), [glslang](HPL2/dependencies/sources/glslang/LICENSE.txt), [Vulkan-Headers](HPL2/dependencies/sources/vulkan-headers/LICENSE.md)
+- **SDL** 3.4.22 for windows and input, as the official x64 library, under the [zlib license](HPL2/dependencies/include/SDL3/LICENSE.txt)
 - **Dear ImGui** 1.93.1 for the launcher, in `HPL2/dependencies/sources/imgui` without the parts that are not needed, under the [MIT license](HPL2/dependencies/sources/imgui/LICENSE.txt)
 
 The code is under the [GPLv3](LICENSE), like the original release. The game assets remain the property of Frictional Games.

@@ -23,11 +23,7 @@
 
 #include "system/LowLevelSystem.h"
 
-#if USE_SDL2
-#include "SDL2/SDL.h"
-#else
-#include "SDL/SDL.h"
-#endif
+#include "SDL3/SDL.h"
 
 #include "impl/TimerSDL.h"
 #include "impl/ThreadSDL.h"
@@ -37,6 +33,16 @@
 #include <algorithm>
 
 namespace hpl {
+
+	static std::vector<SDL_DisplayID> GetDisplays()
+	{
+		int lNum = 0;
+		SDL_DisplayID *pDisplays = SDL_GetDisplays(&lNum);
+		std::vector<SDL_DisplayID> vDisplays(pDisplays, pDisplays + lNum);
+		SDL_free(pDisplays);
+		return vDisplays;
+	}
+
 	//////////////////////////////////////////////////////////////////////////
 	// APPLICATION
 	//////////////////////////////////////////////////////////////////////////
@@ -45,7 +51,7 @@ namespace hpl {
 
 	unsigned long cPlatform::GetApplicationTime()
 	{
-		return SDL_GetTicks();
+		return (unsigned long)SDL_GetTicks();
 	}
 
 	//-----------------------------------------------------------------------
@@ -57,10 +63,8 @@ namespace hpl {
 
 	void cPlatform::CopyTextToClipboard(const tWString &asText)
 	{
-#if SDL_VERSION_ATLEAST(2, 0, 0)
         tString tstr = cString::S16BitToUTF8(asText);
         SDL_SetClipboardText(tstr.c_str());
-#endif
 	}
 
 	//-----------------------------------------------------------------------
@@ -68,7 +72,6 @@ namespace hpl {
 	tWString cPlatform::LoadTextFromClipboard()
 	{
         tWString tstr;
-#if SDL_VERSION_ATLEAST(2, 0, 0)
         if (SDL_HasClipboardText()) {
             // Gets utf8 encoded text
             char * clip = SDL_GetClipboardText();
@@ -77,41 +80,35 @@ namespace hpl {
                 SDL_free(clip);
             }
         }
-#endif
 		return tstr;
 	}
 
 	void cPlatform::GetDisplayResolution(int alDisplay, int& alWidth, int& alHeight)
 	{
-	#if SDL_VERSION_ATLEAST(2,0,0)
-		SDL_DisplayMode desktop;
-		SDL_GetDesktopDisplayMode(alDisplay, &desktop);
-		alWidth = desktop.w;
-		alHeight = desktop.h;
-	#else
-		alWidth = 1024;
-		alHeight = 768;
-	#endif
+		std::vector<SDL_DisplayID> vDisplays = GetDisplays();
+		const SDL_DisplayMode *pDesktop = alDisplay < (int)vDisplays.size() ? SDL_GetDesktopDisplayMode(vDisplays[alDisplay]) : NULL;
+		alWidth = pDesktop ? pDesktop->w : -1;
+		alHeight = pDesktop ? pDesktop->h : -1;
 	}
 
 	//-----------------------------------------------------------------------
 	void cPlatform::GetAvailableVideoModes(tVideoModeVec& avDestVidModes, int alMinBpp, int alMinRefreshRate)
 	{
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-        int ndisplays = SDL_GetNumVideoDisplays();
+        std::vector<SDL_DisplayID> vDisplays = GetDisplays();
 
         std::set<cVideoMode, VideoComp> uniqVideoModes;
 
-        for (int d=0; d<ndisplays; ++d)
+        for (int d=0; d<(int)vDisplays.size(); ++d)
         {
-            SDL_DisplayMode desktop;
-            SDL_GetDesktopDisplayMode(d, &desktop);
+            const SDL_DisplayMode *pDesktop = SDL_GetDesktopDisplayMode(vDisplays[d]);
+            if (pDesktop == NULL) continue;
+            const SDL_DisplayMode &desktop = *pDesktop;
 
-            int nmodes = SDL_GetNumDisplayModes(d);
+            int nmodes = 0;
+            SDL_DisplayMode **pModes = SDL_GetFullscreenDisplayModes(vDisplays[d], &nmodes);
             for (int m = 0; m < nmodes; ++m)
             {
-                SDL_DisplayMode mode;
-                SDL_GetDisplayMode(d, m, &mode);
+                const SDL_DisplayMode &mode = *pModes[m];
 
                 if (SDL_BITSPERPIXEL(desktop.format) != (int)SDL_BITSPERPIXEL(mode.format))
                 {
@@ -125,28 +122,19 @@ namespace hpl {
                                    );
                 uniqVideoModes.insert(vidMode);
             }
+            SDL_free(pModes);
             // Add fullscreen desktop mode
             uniqVideoModes.insert(cVideoMode(d, cVector2l(0,0), SDL_BITSPERPIXEL(desktop.format), 1));
         }
 
         avDestVidModes.assign(uniqVideoModes.begin(), uniqVideoModes.end());
-#else
-		const SDL_VideoInfo *info = SDL_GetVideoInfo();
-        if (!info) return;
-		SDL_Rect **modes = SDL_ListModes(info->vfmt, SDL_OPENGL | SDL_FULLSCREEN);
-		avDestVidModes.clear();
-		if (modes == NULL) return;
-		for (int i=0; modes[i]; i++)
-		{
-			avDestVidModes.push_back(cVideoMode(cVector2l(modes[i]->w, modes[i]->h),info->vfmt->BitsPerPixel,1));
-		}
-		sort(avDestVidModes.begin(), avDestVidModes.end(), VideoComp());
-#endif
 	}
 
     tWString cPlatform::GetDisplayName(int alDisplay)
     {
-        return cString::To16Char(SDL_GetDisplayName(alDisplay));
+        std::vector<SDL_DisplayID> vDisplays = GetDisplays();
+        const char *pName = alDisplay < (int)vDisplays.size() ? SDL_GetDisplayName(vDisplays[alDisplay]) : NULL;
+        return cString::To16Char(pName ? pName : "");
     }
 
 #ifndef HPL_MINIMAL

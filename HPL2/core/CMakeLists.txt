@@ -38,13 +38,7 @@ ELSEIF(LINUX)
     SET(PRIVATE_LIB_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../dependencies CACHE PATH "")
 ENDIF()
 
-OPTION(USE_SDL2 "Use SDL2 instead of SDL1.2" ON)
-
 add_subdirectory(../dependencies/OALWrapper OALWrapper)
-
-SET(HPL2_DEFINES
-    PUBLIC $<$<BOOL:${USE_SDL2}>:USE_SDL2>
-)
 
 add_definitions(
     -DUSE_OALWRAPPER
@@ -130,7 +124,6 @@ file(GLOB impl_sources RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}
     sources/impl/VertexBufferOpenGL.cpp
     # SDL
     sources/impl/GamepadSDL.cpp
-    sources/impl/GamepadSDL2.cpp
     sources/impl/KeyboardSDL.cpp
     sources/impl/MouseSDL.cpp
     sources/impl/MutexSDL.cpp
@@ -143,6 +136,7 @@ file(GLOB impl_sources RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}
     sources/impl/SDLEngineSetup.cpp
     sources/impl/SDLFontData.cpp
     sources/impl/SDLTexture.cpp
+    sources/impl/SDLWindow.cpp
     # OpenAL
     sources/impl/LowLevelSoundOpenAL.cpp
     sources/impl/OpenAL*
@@ -160,12 +154,6 @@ IF(APPLE)
         sources/impl/PlatformUnix.cpp
         sources/impl/PlatformSDL.cpp
     )
-    IF(NOT USE_SDL2)
-        LIST(APPEND impl_sources
-            SDLMain.m
-            SDLMain.h
-        )
-    ENDIF()
 ELSEIF(LINUX)
     LIST(APPEND impl_sources
         sources/impl/PlatformUnix.cpp
@@ -297,7 +285,7 @@ target_link_libraries(HPL2
 if(APPLE)   
     # helper function to copy the needed frameworks in at build time
     SET(HPL2_FRAMEWORKS ${HPL2_FRAMEWORKS} CACHE STRING "HPL2 copy frameworks")
-    SET(HPL2_LIBRARIES libSDL2.dylib libIL.1.dylib) 
+    SET(HPL2_LIBRARIES libSDL3.0.dylib libIL.1.dylib) 
     SET(HPL2_LIBRARIES ${HPL2_LIBRARIES}  CACHE STRING "HPL2 copy libs")
     mark_as_advanced(HPL2_FRAMEWORKS HPL2_LIBRARIES)
 

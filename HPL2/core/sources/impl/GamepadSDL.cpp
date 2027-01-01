@@ -17,59 +17,60 @@
  * along with Amnesia: The Dark Descent.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#if !USE_SDL2
-
 #include "impl/GamepadSDL.h"
 
 #include "impl/LowLevelInputSDL.h"
 
 #include "math/Math.h"
-#include <limits>
+#include "system/LowLevelSystem.h"
+#include "system/Platform.h"
 
-#ifdef _WIN32
-#include <conio.h>
-#endif
+#include <limits>
+#include <float.h>
 
 namespace hpl {
-	
+
 	//////////////////////////////////////////////////////////////////////////
 	// CONSTRUCTORS
 	//////////////////////////////////////////////////////////////////////////
 
 	//-----------------------------------------------------------------------
 
-	float cGamepadSDL::mfInvAxisMax = 1.0f/(float)cMath::Min(cMath::Abs(std::numeric_limits<Sint16>::min()), std::numeric_limits<Sint16>::max());
-	float cGamepadSDL::mfDeadZoneRadius = 3200.0f*cGamepadSDL::mfInvAxisMax;
+	float cGamepadSDL::mfInvAxisMax = 1.0f/32767.5f;
+	//float cGamepadSDL::mfDeadZoneRadius = 6553.5f*cGamepadSDL::mfInvAxisMax;
+	float cGamepadSDL::mfDeadZoneRadius = 0.333f;
+	float cGamepadSDL::mfDeadZoneRadiusSqr = cGamepadSDL::mfDeadZoneRadius*cGamepadSDL::mfDeadZoneRadius;
 
 	//-----------------------------------------------------------------------
-	
+
 	cGamepadSDL::cGamepadSDL(cLowLevelInputSDL *apLowLevelInputSDL, int alIndex) : iGamepad("SDL Portable Gamepad", alIndex)
 	{
 		mpLowLevelInputSDL = apLowLevelInputSDL;
 
-		mpHandle = SDL_JoystickOpen(mlIndex);
+		int lNum = 0;
+		SDL_JoystickID *pGamepads = SDL_GetGamepads(&lNum);
+		mlInstance = mlIndex < lNum ? pGamepads[mlIndex] : 0;
+		SDL_free(pGamepads);
+
+		mpHandle = SDL_OpenGamepad(mlInstance);
+		mlLastTimeActive = -1;
 
 		if(mpHandle)
 		{
-			msGamepadName = tString(SDL_JoystickName(mlIndex));
+			msGamepadName = tString(SDL_GetGamepadName(mpHandle));
 
-			mvButtonArray.resize(SDL_JoystickNumButtons(mpHandle));
-			mvButtonArray.assign(mvButtonArray.size(), false);
+			mvButtonArray.assign(SDL_GAMEPAD_BUTTON_COUNT, false);
 
-			mvAxisArray.resize(SDL_JoystickNumAxes(mpHandle));
-			mvAxisArray.assign(mvAxisArray.size(), 0.0f);
-
-			mvHatArray.resize(SDL_JoystickNumHats(mpHandle));
-			mvHatArray.assign(mvHatArray.size(), eGamepadHatState_Centered);
-
-			mvBallAbsPosArray.resize(SDL_JoystickNumBalls(mpHandle));
-			mvBallAbsPosArray.assign(mvBallAbsPosArray.size(), cVector2l(0,0));
-			mvBallRelPosArray.resize(SDL_JoystickNumBalls(mpHandle));
-			mvBallRelPosArray.assign(mvBallRelPosArray.size(), cVector2l(0,0));
+			mvAxisArray.assign(SDL_GAMEPAD_AXIS_COUNT, 0.0f);
 		}
-		//ClearKeyList();
 	}
-	
+
+	cGamepadSDL::~cGamepadSDL()
+	{
+		if(mpHandle) SDL_CloseGamepad(mpHandle);
+	}
+
+
 	//-----------------------------------------------------------------------
 
 	//////////////////////////////////////////////////////////////////////////
@@ -90,16 +91,31 @@ namespace hpl {
 
 	int cGamepadSDL::GetNumHats()
 	{
-		return (int)mvHatArray.size();
+		return 0;
 	}
 
 	int cGamepadSDL::GetNumBalls()
 	{
-		return (int)mvBallAbsPosArray.size();
+		return 0;
 	}
 
 	//-----------------------------------------------------------------------
 
+	void cGamepadSDL::ClearState()
+	{
+		mvButtonArray.assign(mvButtonArray.size(), false);
+		mvAxisArray.assign(mvAxisArray.size(), 0.0f);
+	}
+
+	//-----------------------------------------------------------------------
+
+	float cGamepadSDL::GetTimeSinceLastActive()
+	{
+		if(mlLastTimeActive == -1) return FLT_MAX;
+		return (float)(cPlatform::GetApplicationTime() - mlLastTimeActive) / 1000.0f;
+	}
+
+	//-----------------------------------------------------------------------
 
 	void cGamepadSDL::Update()
 	{
@@ -108,94 +124,141 @@ namespace hpl {
 		mlstInputUpdates.clear();
 		mlstButtonsPressed.clear();
 		mlstButtonsReleased.clear();
-		mlstHatStateChanges.clear();
+
+		bool bDeviceRemoved = false;
+		int lFlushed = 0;
 
 		std::list<SDL_Event>::iterator it = mpLowLevelInputSDL->mlstEvents.begin();
-        for(; it != mpLowLevelInputSDL->mlstEvents.end(); ++it)
+		for(; it != mpLowLevelInputSDL->mlstEvents.end(); ++it)
 		{
 			SDL_Event *pEvent = &(*it);
 
-			if(pEvent->type != SDL_JOYAXISMOTION	&& 
-				pEvent->type != SDL_JOYBUTTONUP		&&
-				pEvent->type != SDL_JOYBUTTONDOWN	&&
-				pEvent->type != SDL_JOYHATMOTION	&& 
-				pEvent->type != SDL_JOYBALLMOTION	||
-				pEvent->jaxis.which		!= mlIndex	&&
-				pEvent->jbutton.which	!= mlIndex	&&
-				pEvent->jhat.which		!= mlIndex	&&
-				pEvent->jball.which		!= mlIndex)
-			{
-				continue;
-			}
-
-			if(pEvent->type==SDL_JOYAXISMOTION)
-			{
-				eGamepadAxis axis = SDLToAxis(pEvent->jaxis.axis);
-				float fAxisValue = SDLToAxisValue(pEvent->jaxis.value);
-
-				if(axis < 0 || axis >= GetNumAxes()) continue;
-				
-				if(cMath::Abs(fAxisValue) < mfDeadZoneRadius)
-					fAxisValue = 0.0f;
-				
-				if(fAxisValue!=mvAxisArray[axis])
+			switch (pEvent->type) {
+			case SDL_EVENT_GAMEPAD_REMOVED:
+				if(mlInstance == pEvent->gdevice.which)
 				{
-					inputUpdate = cGamepadInputData(mlIndex, eGamepadInputType_Axis, axis, fAxisValue);
-
-					mlstAxisChanges.push_back(inputUpdate);
-					mlstInputUpdates.push_back(inputUpdate);
+					bDeviceRemoved = true;
 				}
-				mvAxisArray[axis] = fAxisValue;
-			}
-			else if(pEvent->type==SDL_JOYHATMOTION)
-			{
-				eGamepadHat hat = SDLToHat(pEvent->jhat.hat);
-				eGamepadHatState state = SDLToHatState(pEvent->jhat.value);
+				break;
+			case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+				if (mlInstance == pEvent->gaxis.which) {
+					eGamepadAxis axis = SDLToAxis(pEvent->gaxis.axis);
+					float fAxisValue = SDLToAxisValue(pEvent->gaxis.value);
 
-				if(hat < 0 || hat >= GetNumHats()) continue;
+					if(fAxisValue!=mvAxisArray[axis])
+					{
+						inputUpdate = cGamepadInputData(mlIndex, eGamepadInputType_Axis, axis, fAxisValue);
 
-				inputUpdate = cGamepadInputData(mlIndex, eGamepadInputType_Hat, hat, (float)state);
-				mlstHatStateChanges.push_back(inputUpdate);
+						mlstAxisChanges.push_back(inputUpdate);
+						mlstInputUpdates.push_back(inputUpdate);
+					}
 
-				mlstInputUpdates.push_back(inputUpdate);
+					if(pEvent->gaxis.value == 0 || pEvent->gaxis.value == 16384) lFlushed++;
 
-				mvHatArray[hat] = state;
-			}
-			else if(pEvent->type==SDL_JOYBALLMOTION)
-			{
-				eGamepadBall ball = SDLToBall(pEvent->jball.ball);
-				
-				if(ball < 0 || ball >= GetNumBalls()) continue;
-
-				cVector2l vDelta = cVector2l(pEvent->jball.xrel, pEvent->jball.yrel);
-				mvBallRelPosArray[ball] = vDelta;
-				mvBallAbsPosArray[ball] += vDelta;
-			}
-			else
-			{
-				eGamepadButton button = SDLToButton(pEvent->jbutton.button);
-				inputUpdate = cGamepadInputData(mlIndex, eGamepadInputType_Button, button, 0.0f);
-				
-				if(button < 0 || button >= GetNumButtons()) continue;
-
-				bool bPressed;
-				if(pEvent->type==SDL_JOYBUTTONUP)
-				{
-					inputUpdate.mfInputValue = 0.0f;
-					mlstButtonsReleased.push_back(inputUpdate);
-					bPressed = false;
+					mvAxisArray[axis] = fAxisValue;                        
 				}
-				else
-				{
-					inputUpdate.mfInputValue = 1.0f;
-					mlstButtonsPressed.push_back(inputUpdate);
-					bPressed = true;
-				}
+				break;
+			case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+			case SDL_EVENT_GAMEPAD_BUTTON_UP:
+				if (mlInstance == pEvent->gbutton.which) {
+					eGamepadButton button = SDLToButton(pEvent->gbutton.button);
+					inputUpdate = cGamepadInputData(mlIndex, eGamepadInputType_Button, button, 0.0f);
 
-				mlstInputUpdates.push_back(inputUpdate);
-				mvButtonArray[button] = bPressed;
+					bool bPressed = pEvent->gbutton.down;
+
+					if(mvButtonArray[button] != bPressed) 
+					{
+						if(bPressed)
+						{
+							inputUpdate.mfInputValue = 1.0f;
+							mlstButtonsPressed.push_back(inputUpdate);
+						}
+						else
+						{
+							inputUpdate.mfInputValue = 0.0f;
+							mlstButtonsReleased.push_back(inputUpdate);
+						}
+						mlstInputUpdates.push_back(inputUpdate);
+						mvButtonArray[button] = bPressed;         
+					}
+
+					if(bPressed == false) lFlushed++;
+				}
+				break;
 			}
 		}
+
+		if(mvAxisArray.size() >= 6)
+		{
+			//////////////
+			// Contrain dead zone
+			UpdateAxis(0, mvAxisArray[0],
+				1, mvAxisArray[1]);
+			UpdateAxis(2, mvAxisArray[2],
+				3, mvAxisArray[3]);
+			UpdateAxis(4, mvAxisArray[4]);
+			UpdateAxis(5, mvAxisArray[5]);
+		}
+
+		if(bDeviceRemoved || lFlushed >= (SDL_GAMEPAD_BUTTON_COUNT + SDL_GAMEPAD_AXIS_COUNT)) // if all are flushed then all buttons have been reset which means that the controller has been disconnected in some way
+		{
+			mlstInputUpdates.clear();
+			mlstButtonsPressed.clear();
+			mlstButtonsReleased.clear();
+
+			mvButtonArray.assign(mvButtonArray.size(), false);
+			mvAxisArray.assign(mvAxisArray.size(), 0.0f);
+		}
+
+		////////////////
+		// Keep track of when the gamepad was last used
+		if(mlstInputUpdates.empty() == false)
+		{
+			bool bValidInput = false;
+
+			for(std::list<cGamepadInputData>::iterator begin = mlstInputUpdates.begin(), end = mlstInputUpdates.end();
+				begin != end; ++begin)
+			{
+				cGamepadInputData input = *begin;
+
+				if(input.mInputType != eGamepadInputType_Axis ||
+					cMath::Abs(input.mfInputValue) > mfDeadZoneRadius * 0.5)
+				{
+					bValidInput = true;
+					break;
+				}
+			}
+
+			if(bValidInput) mlLastTimeActive = cPlatform::GetApplicationTime();
+		}
+	}
+
+	//-----------------------------------------------------------------------
+
+	void cGamepadSDL::UpdateAxis(int alAxis, float afVal)
+	{
+		if(cMath::Abs(afVal) < mfDeadZoneRadius)
+			afVal = 0.0f;
+
+		mvAxisArray[alAxis] = afVal;
+	}
+
+	//-----------------------------------------------------------------------
+
+	void cGamepadSDL::UpdateAxis(int alAxis0, float afVal0, int alAxis1, float afVal1)
+	{
+		////////////
+		// Update two axis at the same time, for thumb sticks
+		float fLength = afVal0 * afVal0 + afVal1 * afVal1;
+
+		if(fLength < mfDeadZoneRadiusSqr)
+		{
+			afVal0 = 0.0f;
+			afVal1 = 0.0f;
+		}
+
+		mvAxisArray[alAxis0] = afVal0;
+		mvAxisArray[alAxis1] = afVal1;
 	}
 
 	//-----------------------------------------------------------------------
@@ -220,9 +283,6 @@ namespace hpl {
 					mlstButtonsPressed.remove(input);
 			}
 			break;
-		case eGamepadInputType_Hat:
-			mlstHatStateChanges.remove(input);
-			break;
 		case eGamepadInputType_Axis:
 			mlstAxisChanges.remove(input);
 			break;
@@ -233,14 +293,11 @@ namespace hpl {
 
 	//-----------------------------------------------------------------------
 
-    bool cGamepadSDL::ButtonIsDown(eGamepadButton aButton)
+	bool cGamepadSDL::ButtonIsDown(eGamepadButton aButton)
 	{
-		if(aButton >= 0 && aButton < GetNumButtons())
-		{
-			return mvButtonArray[aButton];
-		}
+		if ((size_t)aButton >= mvButtonArray.size()) return false;
 
-		return false;
+		return mvButtonArray[aButton];
 	}
 
 	//-----------------------------------------------------------------------
@@ -284,12 +341,9 @@ namespace hpl {
 
 	float cGamepadSDL::GetAxisValue(eGamepadAxis aAxis)
 	{
-		if(aAxis >= 0 && aAxis < GetNumAxes())
-		{
-			return mvAxisArray[aAxis];
-		}
+		if ((size_t)aAxis >= mvAxisArray.size()) return 0;
 
-		return 0;
+		return mvAxisArray[aAxis];
 	}
 
 	float cGamepadSDL::GetAxisDeadZoneRadiusValue()
@@ -320,11 +374,6 @@ namespace hpl {
 
 	eGamepadHatState cGamepadSDL::GetHatCurrentState(eGamepadHat aHat)
 	{
-		if(aHat >= 0 && aHat < GetNumHats())
-		{
-			return mvHatArray[aHat];
-		}
-
 		return eGamepadHatState_Centered;
 	}
 
@@ -335,46 +384,45 @@ namespace hpl {
 
 	bool cGamepadSDL::HatsChanged()
 	{
-		return mlstHatStateChanges.empty()==false;
+		return false;
 	}
 
 	cGamepadInputData cGamepadSDL::GetHatState()
 	{
-		cGamepadInputData change = mlstHatStateChanges.front();
-		mlstHatStateChanges.pop_front();
-		return change;
+		return cGamepadInputData();
 	}
-	
+
 	//-----------------------------------------------------------------------
 
 	cVector2l cGamepadSDL::GetBallAbsPos(eGamepadBall aBall)
 	{
-		if(aBall >= 0 && aBall < GetNumBalls())
-		{
-			return mvBallAbsPosArray[aBall];
-		}
-
-		return 0;
+		return cVector2l(0,0);
 	}
 
 	cVector2l cGamepadSDL::GetBallRelPos(eGamepadBall aBall)
 	{
-		if(aBall >= 0 && aBall < GetNumBalls())
-		{
-			return mvBallRelPosArray[aBall];
-		}
-
-		return 0;
+		return cVector2l(0,0);
 	}
-	
+
+	//-----------------------------------------------------------------------
+
+	void cGamepadSDL::SetRumble(float afValue, int alMillisec)
+	{
+		if(mpHandle)
+		{
+			Uint16 lStrength = (Uint16)(cMath::Clamp(afValue, 0.0f, 1.0f) * 65535.0f);
+			SDL_RumbleGamepad(mpHandle, lStrength, lStrength, alMillisec);
+		}
+	}
+
 	//-----------------------------------------------------------------------
 
 	/////////////////////////////////////////////////////////////////////////
 	// PRIVATE METHODS
 	/////////////////////////////////////////////////////////////////////////
-	
+
 	//-----------------------------------------------------------------------
-	
+
 	eGamepadButton cGamepadSDL::SDLToButton(Uint8 alButton)
 	{
 		return static_cast<eGamepadButton>(alButton);
@@ -389,7 +437,7 @@ namespace hpl {
 	{
 		return cMath::Clamp((float)alAxisValue*mfInvAxisMax, -1.0f, 1.0f);
 	}
-	
+
 	eGamepadHat cGamepadSDL::SDLToHat(Uint8 alHat)
 	{
 		return static_cast<eGamepadHat>(alHat);
@@ -408,4 +456,3 @@ namespace hpl {
 	//-----------------------------------------------------------------------
 
 }
-#endif // !USE_SDL2

@@ -343,6 +343,23 @@ static const char *gvModes[] = {"Window", "Borderless window", "Exclusive full s
 static int GetNumber(const char *apName, const char *apDefault) { return atoi(Get(eFile_Main, "Screen", apName, apDefault).c_str()); }
 
 // The game makes a borderless window in the size of the desktop if the size is 0.
+static std::vector<SDL_DisplayID> GetDisplays()
+{
+	int lNum = 0;
+	SDL_DisplayID *pDisplays = SDL_GetDisplays(&lNum);
+	const std::vector<SDL_DisplayID> vDisplays(pDisplays, pDisplays + lNum);
+	SDL_free(pDisplays);
+	return vDisplays;
+}
+
+// The settings have the index of the screen.
+static SDL_DisplayID GetDisplay()
+{
+	const std::vector<SDL_DisplayID> vDisplays = GetDisplays();
+	const size_t lDisplay = (size_t)GetNumber("Display", "0");
+	return lDisplay < vDisplays.size() ? vDisplays[lDisplay] : SDL_GetPrimaryDisplay();
+}
+
 static int GetMode()
 {
 	if(GetNumber("Width", "800") == 0 && GetNumber("Height", "600") == 0) return 1;
@@ -362,8 +379,8 @@ static void SetMode(int alMode)
 	if(alMode == 1) SetSize(0, 0);
 	else if(lOld == 1)
 	{
-		SDL_DisplayMode mode = {};
-		if(alMode == 2 && SDL_GetDesktopDisplayMode(GetNumber("Display", "0"), &mode) == 0) SetSize(mode.w, mode.h);
+		const SDL_DisplayMode *pMode = alMode == 2 ? SDL_GetDesktopDisplayMode(GetDisplay()) : nullptr;
+		if(pMode) SetSize(pMode->w, pMode->h);
 		else SetSize(1280, 720);
 	}
 }
@@ -383,13 +400,11 @@ static void DrawScreen()
 	const std::string sNow = lMode == 1 ? "Desktop" : Get(eFile_Main, "Screen", "Width", "800") + " x " + Get(eFile_Main, "Screen", "Height", "600");
 	if(ImGui::BeginCombo("##resolution", sNow.c_str()))
 	{
-		const int lDisplay = GetNumber("Display", "0");
+		int lNum = 0;
+		SDL_DisplayMode **pModes = SDL_GetFullscreenDisplayModes(GetDisplay(), &lNum);
 		std::vector<std::pair<int, int>> vSizes;
-		for(int i = 0; i < SDL_GetNumDisplayModes(lDisplay); ++i)
-		{
-			SDL_DisplayMode mode;
-			if(SDL_GetDisplayMode(lDisplay, i, &mode) == 0) vSizes.push_back({mode.w, mode.h});
-		}
+		for(int i = 0; i < lNum; ++i) vSizes.push_back({pModes[i]->w, pModes[i]->h});
+		SDL_free(pModes);
 		std::sort(vSizes.rbegin(), vSizes.rend());
 		vSizes.erase(std::unique(vSizes.begin(), vSizes.end()), vSizes.end());
 		for(const auto &size : vSizes)
@@ -402,10 +417,11 @@ static void DrawScreen()
 	ImGui::EndDisabled();
 
 	tChoices vDisplays;
-	for(int i = 0; i < SDL_GetNumVideoDisplays(); ++i)
+	for(SDL_DisplayID display : GetDisplays())
 	{
-		const char *pName = SDL_GetDisplayName(i);
-		vDisplays.push_back({std::to_string(i + 1) + ": " + (pName ? pName : "Screen"), std::to_string(i)});
+		const char *pName = SDL_GetDisplayName(display);
+		const size_t lIndex = vDisplays.size();
+		vDisplays.push_back({std::to_string(lIndex + 1) + ": " + (pName ? pName : "Screen"), std::to_string(lIndex)});
 	}
 	if(vDisplays.size() < 2) return;
 	BeginRow("Screen", "");
@@ -475,11 +491,11 @@ static const cAction gvActions[] = {
 // Names of the keys that are not letters, digits or F keys, see cKeyboardSDL::SDLToKey and iKeyboard::KeyToString.
 static const struct { int mlKey; const char *mpName, *mpText; } gvKeyNames[] = {
 	{SDLK_BACKSPACE, "BackSpace", "Backspace"}, {SDLK_TAB, "Tab", "Tab"}, {SDLK_RETURN, "Return", "Return"}, {SDLK_PAUSE, "Pause", "Pause"}, {SDLK_SPACE, "Space", "Space"},
-	{SDLK_EXCLAIM, "Exclaim", "!"}, {SDLK_QUOTEDBL, "DblQoute", "\""}, {SDLK_HASH, "Hash", "#"}, {SDLK_DOLLAR, "Dollar", "$"}, {SDLK_AMPERSAND, "Ampersand", "&"}, {SDLK_QUOTE, "Quote", "'"},
+	{SDLK_EXCLAIM, "Exclaim", "!"}, {SDLK_DBLAPOSTROPHE, "DblQoute", "\""}, {SDLK_HASH, "Hash", "#"}, {SDLK_DOLLAR, "Dollar", "$"}, {SDLK_AMPERSAND, "Ampersand", "&"}, {SDLK_APOSTROPHE, "Quote", "'"},
 	{SDLK_LEFTPAREN, "LeftParent", "("}, {SDLK_RIGHTPAREN, "RightParent", ")"}, {SDLK_ASTERISK, "Asterisk", "*"}, {SDLK_PLUS, "Plus", "+"}, {SDLK_COMMA, "Comma", ","},
 	{SDLK_MINUS, "Minus", "-"}, {SDLK_PERIOD, "Period", "."}, {SDLK_SLASH, "Slash", "/"}, {SDLK_COLON, "Colon", ":"}, {SDLK_SEMICOLON, "SemiColon", ";"}, {SDLK_LESS, "Less", "<"},
 	{SDLK_EQUALS, "Equals", "="}, {SDLK_GREATER, "Greater", ">"}, {SDLK_QUESTION, "Question", "?"}, {SDLK_AT, "At", "@"}, {SDLK_LEFTBRACKET, "LeftBracket", "["},
-	{SDLK_BACKSLASH, "BackSlash", "\\"}, {SDLK_BACKQUOTE, "BackSlash", "\\"}, {SDLK_RIGHTBRACKET, "RightBracket", "]"}, {SDLK_CARET, "Caret", "^"}, {SDLK_UNDERSCORE, "Underscore", "_"},
+	{SDLK_BACKSLASH, "BackSlash", "\\"}, {SDLK_GRAVE, "BackSlash", "\\"}, {SDLK_RIGHTBRACKET, "RightBracket", "]"}, {SDLK_CARET, "Caret", "^"}, {SDLK_UNDERSCORE, "Underscore", "_"},
 	{SDLK_DELETE, "Delete", "Delete"}, {SDLK_INSERT, "Insert", "Insert"}, {SDLK_HOME, "Home", "Home"}, {SDLK_END, "End", "End"}, {SDLK_PAGEUP, "PageUp", "Page up"}, {SDLK_PAGEDOWN, "PageDown", "Page down"},
 	{SDLK_UP, "Up", "Up"}, {SDLK_DOWN, "Down", "Down"}, {SDLK_LEFT, "Left", "Left"}, {SDLK_RIGHT, "Right", "Right"},
 	{SDLK_KP_0, "KP_0", "Keypad 0"}, {SDLK_KP_1, "KP_1", "Keypad 1"}, {SDLK_KP_2, "KP_2", "Keypad 2"}, {SDLK_KP_3, "KP_3", "Keypad 3"}, {SDLK_KP_4, "KP_4", "Keypad 4"},
@@ -549,7 +565,7 @@ static std::string GetInputText(const std::string &asInput)
 
 static std::string GetKeyName(int alKey)
 {
-	if(alKey >= SDLK_a && alKey <= SDLK_z) return std::string(1, (char)('A' + alKey - SDLK_a));
+	if(alKey >= SDLK_A && alKey <= SDLK_Z) return std::string(1, (char)('A' + alKey - SDLK_A));
 	if(alKey >= SDLK_0 && alKey <= SDLK_9) return std::string(1, (char)alKey);
 	if(alKey >= SDLK_F1 && alKey <= SDLK_F12) return "F" + std::to_string(alKey - SDLK_F1 + 1);
 	for(const auto &key : gvKeyNames) if(key.mlKey == alKey) return key.mpName;
@@ -596,39 +612,39 @@ bool IsWaitingForButton() { return gpWaiting != nullptr; }
 void HandleWaiting(const SDL_Event &aEvent)
 {
 	std::string sInput;
-	if(aEvent.type == SDL_KEYDOWN)
+	if(aEvent.type == SDL_EVENT_KEY_DOWN)
 	{
-		if(aEvent.key.keysym.sym == SDLK_ESCAPE) { gpWaiting = nullptr; return; }
+		if(aEvent.key.key == SDLK_ESCAPE) { gpWaiting = nullptr; return; }
 		if(gbWaitingForGamepad) return;
-		const std::string sName = GetKeyName(aEvent.key.keysym.sym);
+		const std::string sName = GetKeyName(aEvent.key.key);
 		if(sName.empty()) { gsStatus = "The game does not know this key."; return; }
 		sInput = "Keyboard." + sName;
 	}
-	else if(aEvent.type == SDL_MOUSEBUTTONDOWN && !gbWaitingForGamepad)
+	else if(aEvent.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !gbWaitingForGamepad)
 	{
 		const Uint8 lButton = aEvent.button.button;
 		const char *pName = lButton == SDL_BUTTON_LEFT ? "LeftMouse" : lButton == SDL_BUTTON_MIDDLE ? "MiddleMouse" : lButton == SDL_BUTTON_RIGHT ? "RightMouse"
 			: lButton == SDL_BUTTON_X1 ? "Mouse6" : nullptr;
 		if(pName) sInput = std::string("MouseButton.") + pName;
 	}
-	else if(aEvent.type == SDL_MOUSEWHEEL && !gbWaitingForGamepad && aEvent.wheel.y != 0)
+	else if(aEvent.type == SDL_EVENT_MOUSE_WHEEL && !gbWaitingForGamepad && aEvent.wheel.integer_y != 0)
 	{
-		sInput = aEvent.wheel.y > 0 ? "MouseButton.WheelUp" : "MouseButton.WheelDown";
+		sInput = aEvent.wheel.integer_y > 0 ? "MouseButton.WheelUp" : "MouseButton.WheelDown";
 	}
-	else if(aEvent.type == SDL_CONTROLLERBUTTONDOWN && gbWaitingForGamepad)
+	else if(aEvent.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && gbWaitingForGamepad)
 	{
 		// The same order as in SDL. Start opens the menu and can not be changed.
 		static const char *vNames[] = {"A", "B", "X", "Y", "Back", nullptr, nullptr, "LeftStick", "RightStick", "LeftShoulder", "RightShoulder", "DpadUp", "DpadDown", "DpadLeft", "DpadRight"};
-		const int lButton = aEvent.cbutton.button;
+		const int lButton = aEvent.gbutton.button;
 		if(lButton < (int)SDL_arraysize(vNames) && vNames[lButton]) sInput = std::string("GamepadButton.Button ") + vNames[lButton];
 	}
-	else if(aEvent.type == SDL_CONTROLLERAXISMOTION && gbWaitingForGamepad && abs((int)aEvent.caxis.value) > 16000)
+	else if(aEvent.type == SDL_EVENT_GAMEPAD_AXIS_MOTION && gbWaitingForGamepad && abs((int)aEvent.gaxis.value) > 16000)
 	{
 		// The right stick moves the view.
-		const int lAxis = aEvent.caxis.axis;
-		const char *pName = lAxis == SDL_CONTROLLER_AXIS_LEFTX ? "LeftX" : lAxis == SDL_CONTROLLER_AXIS_LEFTY ? "LeftY"
-			: lAxis == SDL_CONTROLLER_AXIS_TRIGGERLEFT ? "LeftTrigger" : lAxis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT ? "RightTrigger" : nullptr;
-		if(pName) sInput = std::string("GamepadAxis.Axis ") + pName + (aEvent.caxis.value > 0 ? ".Positive" : ".Negative");
+		const int lAxis = aEvent.gaxis.axis;
+		const char *pName = lAxis == SDL_GAMEPAD_AXIS_LEFTX ? "LeftX" : lAxis == SDL_GAMEPAD_AXIS_LEFTY ? "LeftY"
+			: lAxis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER ? "LeftTrigger" : lAxis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER ? "RightTrigger" : nullptr;
+		if(pName) sInput = std::string("GamepadAxis.Axis ") + pName + (aEvent.gaxis.value > 0 ? ".Positive" : ".Negative");
 	}
 	if(sInput.empty()) return;
 	SetInput(*gpWaiting, gbWaitingForGamepad, sInput);

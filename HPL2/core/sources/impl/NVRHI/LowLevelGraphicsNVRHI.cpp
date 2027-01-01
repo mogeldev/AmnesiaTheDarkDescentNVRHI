@@ -26,6 +26,7 @@
 
 #include "impl/CreateGraphicsNVRHI.h"
 #include "impl/SDLFontData.h"
+#include "impl/SDLWindow.h"
 #include "system/LowLevelSystem.h"
 
 #include <algorithm>
@@ -200,27 +201,14 @@ namespace hpl {
 		mvScreenSize = cVector2l(alWidth, alHeight);
 		mbFullscreen = abFullscreen != 0;
 
-		unsigned int lFlags = SDL_WINDOW_VULKAN;
-		if(alWidth == 0 && alHeight == 0)
-		{
-			mvScreenSize = cVector2l(800,600);
-			lFlags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
-		}
-		else if(mbFullscreen)
-		{
-			lFlags |= SDL_WINDOW_FULLSCREEN;
-		}
-
 		Log(" Setting video mode: %d x %d - %d bpp\n", alWidth, alHeight, alBpp);
-		mpWindow.reset(SDL_CreateWindow(asWindowCaption.c_str(),
-							SDL_WINDOWPOS_CENTERED_DISPLAY(alDisplay), SDL_WINDOWPOS_CENTERED_DISPLAY(alDisplay),
-							mvScreenSize.x, mvScreenSize.y, lFlags));
+		mpWindow.reset(CreateSDLWindow(asWindowCaption, mvScreenSize, alDisplay, mbFullscreen, SDL_WINDOW_VULKAN));
 		if(!mpWindow)
 		{
 			FatalError("Unable to initialize display! %s\n", SDL_GetError());
 			return false;
 		}
-		SDL_GetWindowSize(mpWindow.get(), &mvScreenSize.x, &mvScreenSize.y);
+		SDL_GetWindowSizeInPixels(mpWindow.get(), &mvScreenSize.x, &mvScreenSize.y);
 		if(mbGrab) SetWindowGrab(true);
 
 		Log(" Setting up Vulkan\n");
@@ -284,18 +272,19 @@ namespace hpl {
 
 	void cLowLevelGraphicsNVRHI::ShowCursor(bool abX)
 	{
-		SDL_ShowCursor(abX ? SDL_ENABLE : SDL_DISABLE);
+		if(abX)	SDL_ShowCursor();
+		else	SDL_HideCursor();
 	}
 
 	void cLowLevelGraphicsNVRHI::SetWindowGrab(bool abX)
 	{
 		mbGrab = abX;
-		if(mpWindow) SDL_SetWindowGrab(mpWindow.get(), abX ? SDL_TRUE : SDL_FALSE);
+		if(mpWindow) SDL_SetWindowMouseGrab(mpWindow.get(), abX);
 	}
 
 	void cLowLevelGraphicsNVRHI::SetRelativeMouse(bool abX)
 	{
-		SDL_SetRelativeMouseMode(abX ? SDL_TRUE : SDL_FALSE);
+		if(mpWindow) SDL_SetWindowRelativeMouseMode(mpWindow.get(), abX);
 	}
 
 	void cLowLevelGraphicsNVRHI::SetWindowCaption(const tString &asName)
@@ -316,7 +305,7 @@ namespace hpl {
 
 	bool cLowLevelGraphicsNVRHI::GetWindowIsVisible()
 	{
-		return (SDL_GetWindowFlags(mpWindow.get()) & SDL_WINDOW_SHOWN) != 0;
+		return (SDL_GetWindowFlags(mpWindow.get()) & SDL_WINDOW_HIDDEN) == 0;
 	}
 
 	//-----------------------------------------------------------------------

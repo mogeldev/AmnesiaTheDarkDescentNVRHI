@@ -30,6 +30,7 @@
 #include "system/Mutex.h"
 
 #include "impl/LowLevelGraphicsSDL.h"
+#include "impl/SDLWindow.h"
 #include "impl/SDLFontData.h"
 #include "impl/SDLTexture.h"
 #include "impl/GLSLShader.h"
@@ -45,11 +46,6 @@
 #include <OpenGL/OpenGL.h>
 #endif
 
-#if USE_SDL2
-#include "SDL2/SDL_syswm.h"
-#else
-#include "SDL/SDL_syswm.h"
-#endif
 
 #ifdef _WIN32
 #include "impl/TaskKeyHook.h"
@@ -87,11 +83,13 @@ namespace hpl {
         mpScreen = 0;
         mbGrab = false;
 
+		mfGammaCorrection = 1.0f;
+		mbGammaProgramCreated = false;
+		mlGammaProgram = 0;
+		mlGammaTexture = 0;
+
 		mbDoubleSidedStencilIsSet = false;
 
-#if defined(_WIN32) && !SDL_VERSION_ATLEAST(2,0,0)
-		mhKeyTrapper = NULL;
-#endif
 
 		mpFrameBuffer = NULL;
 
@@ -132,13 +130,6 @@ namespace hpl {
 		//	if(mhKeyTrapper) FreeLibrary(mhKeyTrapper);
 		//#endif
 
-		if(mbInitHasBeenRun)
-		{
-#if !SDL_VERSION_ATLEAST(2, 0, 0)
-			SDL_SetGammaRamp(mvStartGammaArray[0],mvStartGammaArray[1],mvStartGammaArray[2]);
-#endif
-		}
-
 		hplFree(mpVertexArray);
 		hplFree(mpIndexArray);
 		for(int i=0;i<kMaxTextureUnits;i++)	hplFree(mpTexCoordArray[i]);
@@ -148,9 +139,7 @@ namespace hpl {
 		ExitCG();
 #endif
 		//TTF_Quit();
-#if SDL_VERSION_ATLEAST(2, 0, 0)
         SDL_DestroyWindow(mpScreen);
-#endif
 	}
 
 	//-----------------------------------------------------------------------
@@ -197,33 +186,21 @@ namespace hpl {
 		// Multisampling
 		if(mlMultisampling > 0)
 		{
-			if(SDL_GL_SetAttribute( SDL_GL_MULTISAMPLEBUFFERS, 1)==-1)
+			if(SDL_GL_SetAttribute( SDL_GL_MULTISAMPLEBUFFERS, 1)==false)
 			{
 				Error("Multisample buffers not supported!\n");
 			}
 			else
 			{
-				if(SDL_GL_SetAttribute( SDL_GL_MULTISAMPLESAMPLES, mlMultisampling)==-1)
+				if(SDL_GL_SetAttribute( SDL_GL_MULTISAMPLESAMPLES, mlMultisampling)==false)
 				{
 					Error("Couldn't set multisampling samples to %d\n",mlMultisampling);
 				}
 			}
 		}
 
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-        unsigned int mlFlags = SDL_WINDOW_OPENGL;
-        if (alWidth == 0 && alHeight == 0) {
-            mvScreenSize = cVector2l(800,600);
-            mlFlags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
-        } else if (abFullscreen) {
-            mlFlags |= SDL_WINDOW_FULLSCREEN;
-        }
-
-
         Log(" Setting video mode: %d x %d - %d bpp\n",alWidth, alHeight, alBpp);
-        mpScreen = SDL_CreateWindow(asWindowCaption.c_str(),
-                                    SDL_WINDOWPOS_CENTERED_DISPLAY(mlDisplay), SDL_WINDOWPOS_CENTERED_DISPLAY(mlDisplay),
-                                    mvScreenSize.x, mvScreenSize.y, mlFlags);
+        mpScreen = CreateSDLWindow(asWindowCaption, mvScreenSize, mlDisplay, mbFullscreen, SDL_WINDOW_OPENGL);
 		if(mpScreen==NULL)
         {
             // try disabling FSAA
@@ -231,9 +208,7 @@ namespace hpl {
 			mvScreenSize = cVector2l(640,480);
             SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, 0);
             SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, 0);
-            mpScreen = SDL_CreateWindow(asWindowCaption.c_str(),
-                                        SDL_WINDOWPOS_CENTERED_DISPLAY(mlDisplay), SDL_WINDOWPOS_CENTERED_DISPLAY(mlDisplay),
-                                        mvScreenSize.x, mvScreenSize.y, mlFlags);
+            mpScreen = CreateSDLWindow(asWindowCaption, mvScreenSize, mlDisplay, mbFullscreen, SDL_WINDOW_OPENGL);
             if(mpScreen==NULL)
             {
                 FatalError("Unable to initialize display! %s\n", SDL_GetError());
@@ -247,73 +222,13 @@ namespace hpl {
         {
             // update with the screen size ACTUALLY obtained
             int w,h;
-            SDL_GetWindowSize(mpScreen, &w, &h);
+            SDL_GetWindowSizeInPixels(mpScreen, &w, &h);
             mvScreenSize = cVector2l(w, h);
         }
         mGLContext = SDL_GL_CreateContext(mpScreen);
-#else
-		unsigned int mlFlags = SDL_OPENGL;
-
-		if(abFullscreen) mlFlags |= SDL_FULLSCREEN;
-
-		// If caption set before engine creation, no chance for the "SDL_App" to appear for even a msec
-		SetWindowCaption(asWindowCaption);
-
-		Log(" Setting video mode: %d x %d - %d bpp\n",alWidth, alHeight, alBpp);
-		mpScreen = SDL_SetVideoMode( alWidth, alHeight, alBpp, mlFlags);
-		if(mpScreen==NULL){
-			Error("Could not set display mode setting a lower one!\n");
-			mvScreenSize = cVector2l(640,480);
-
-			mpScreen = SDL_SetVideoMode( mvScreenSize.x, mvScreenSize.y, alBpp, mlFlags);
-			if(mpScreen==NULL)
-			{
-				FatalError("Unable to initialize display!\n");
-				return false;
-			}
-			else
-			{
-				//SetWindowCaption(asWindowCaption);
-				cPlatform::CreateMessageBox(_W("Warning!"),_W("Could not set displaymode and 640x480 is used instead!\n"));
-			}
-		}
-		else
-		{
-			//SetWindowCaption(asWindowCaption);
-		}
-        // update with the screen size ACTUALLY obtained
-        mvScreenSize = cVector2l(mpScreen->w, mpScreen->h);
-#   ifdef _WIN32
-		//////////////////////////////
-		// Set up window position
-		if(abFullscreen==false)
-		{
-			SDL_SysWMinfo pInfo;
-			SDL_VERSION(&pInfo.version);
-			SDL_GetWMInfo(&pInfo);
-
-			RECT r;
-			GetWindowRect(pInfo.window, &r);
-			
-			if(avWindowPos.x >=0 && avWindowPos.y >=0)
-			{
-				SetWindowPos(pInfo.window, HWND_TOP, avWindowPos.x, avWindowPos.y, 0, 0,  SWP_NOSIZE);
-			}
-		}
-#   endif
-#endif
         if (mbGrab) {
             SetWindowGrab(true);
         }
-
-		//Trap Alt tab if in fullscreen
-#if defined(_WIN32) && !SDL_VERSION_ATLEAST(2,0,0)
-		if(abFullscreen)
-		{
-			//mhKeyTrapper = LoadLibrary( "keyhook.dll" );
-			//::DisableTaskKeys(true,false);
-		}
-#endif //WIN32
 
 		Log(" Init Glew...");
 		if(glewInit() == GLEW_OK)
@@ -325,12 +240,6 @@ namespace hpl {
 			Error(" Couldn't init glew!\n");
 		}
 
-		///Setup up windows specifc context:
-#if defined(_WIN32) && !SDL_VERSION_ATLEAST(2,0,0)
-		mGLContext = wglGetCurrentContext();
-		mDeviceContext = wglGetCurrentDC();
-#endif
-
 		//Check Multisample properties
 		CheckMultisampleCaps();
 
@@ -339,24 +248,12 @@ namespace hpl {
 
 		//Gamma
 		mfGammaCorrection = 1.0f;
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-        SDL_SetWindowBrightness(mpScreen, mfGammaCorrection);
-#else
-		SDL_GetGammaRamp(mvStartGammaArray[0],mvStartGammaArray[1],mvStartGammaArray[2]);
-
-		SDL_SetGamma(mfGammaCorrection,mfGammaCorrection,mfGammaCorrection);
-#endif
 
 		//GL
 		Log(" Setting up OpenGL\n");
 		SetupGL();
 
-#if SDL_VERSION_ATLEAST(2, 0, 0)
         SDL_GL_SwapWindow(mpScreen);
-#else
-		//Set the clear color
-		SDL_GL_SwapBuffers();
-#endif
 
 		mbInitHasBeenRun = true;
 
@@ -626,9 +523,9 @@ namespace hpl {
 		;
 
 		if(abX)
-			SDL_ShowCursor(SDL_ENABLE);
+			SDL_ShowCursor();
 		else
-			SDL_ShowCursor(SDL_DISABLE);
+			SDL_HideCursor();
 	}
     
 	//-----------------------------------------------------------------------
@@ -636,56 +533,34 @@ namespace hpl {
     void cLowLevelGraphicsSDL::SetWindowGrab(bool abX)
     {
         mbGrab = abX;
-#if SDL_VERSION_ATLEAST(2, 0, 0)
         if (mpScreen) {
-            SDL_SetWindowGrab(mpScreen, abX ? SDL_TRUE : SDL_FALSE);
+            SDL_SetWindowMouseGrab(mpScreen, abX);
         }
-#else
-		SDL_WM_GrabInput(abX ? SDL_GRAB_ON : SDL_GRAB_OFF);
-#endif
     }
 
 	void cLowLevelGraphicsSDL::SetRelativeMouse(bool abX)
 	{
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-		SDL_SetRelativeMouseMode(abX ? SDL_TRUE : SDL_FALSE);
-#endif
+		if(mpScreen) SDL_SetWindowRelativeMouseMode(mpScreen, abX);
 	}
 
     void cLowLevelGraphicsSDL::SetWindowCaption(const tString &asName)
     {
-#if SDL_VERSION_ATLEAST(2, 0, 0)
         SDL_SetWindowTitle(mpScreen, "Amnesia - The Dark Descent (NakedAmnesiaTDD Edition)");
-#else
-        SDL_WM_SetCaption(asName.c_str(), "");
-#endif
     }
 
     bool cLowLevelGraphicsSDL::GetWindowMouseFocus()
     {
-#if SDL_VERSION_ATLEAST(2, 0, 0)
         return (SDL_GetWindowFlags(mpScreen) & SDL_WINDOW_MOUSE_FOCUS) != 0;
-#else
-        return (SDL_GetAppState() & SDL_APPMOUSEFOCUS) !=0;
-#endif
     }
 
     bool cLowLevelGraphicsSDL::GetWindowInputFocus()
     {
-#if SDL_VERSION_ATLEAST(2, 0, 0)
         return (SDL_GetWindowFlags(mpScreen) & SDL_WINDOW_INPUT_FOCUS) != 0;
-#else
-        return (SDL_GetAppState() & SDL_APPINPUTFOCUS) !=0;
-#endif
     }
 
     bool cLowLevelGraphicsSDL::GetWindowIsVisible()
     {
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-        return (SDL_GetWindowFlags(mpScreen) & SDL_WINDOW_SHOWN) != 0;
-#else
-        return (SDL_GetAppState() & SDL_APPACTIVE) !=0;
-#endif
+        return (SDL_GetWindowFlags(mpScreen) & SDL_WINDOW_HIDDEN) == 0;
     }
 
 	//-----------------------------------------------------------------------
@@ -693,29 +568,7 @@ namespace hpl {
 	void cLowLevelGraphicsSDL::SetVsyncActive(bool abX, bool abAdaptive)
 	{
         ;
-#if SDL_VERSION_ATLEAST(2, 0, 0)
         SDL_GL_SetSwapInterval(abX ? (abAdaptive ? -1 : 1) : 0);
-#elif defined(_WIN32)
-		if(WGLEW_EXT_swap_control)
-		{
-			wglSwapIntervalEXT(abX ? (abAdaptive ? -1 : 1) : 0);
-		}
-#elif defined(__linux__)
-		if (GLX_SGI_swap_control)
-		{
-			GLXSWAPINTERVALPROC glXSwapInterval = (GLXSWAPINTERVALPROC)glXGetProcAddress((GLubyte*)"glXSwapIntervalSGI");
-			glXSwapInterval(abX ? (abAdaptive ? -1 : 1) : 0);
-		}
-		else if (GLX_MESA_swap_control)
-		{
-			GLXSWAPINTERVALPROC glXSwapInterval = (GLXSWAPINTERVALPROC)glXGetProcAddress((GLubyte*)"glXSwapIntervalMESA");
-			glXSwapInterval(abX ? (abAdaptive ? -1 : 1) : 0);
-		}
-#elif defined(__APPLE__)
-		CGLContextObj ctx = CGLGetCurrentContext();
-		GLint swap = abX ? 1 : 0;
-		CGLSetParameter(ctx, kCGLCPSwapInterval, &swap);
-#endif
 	}
 
 	//-----------------------------------------------------------------------
@@ -739,11 +592,6 @@ namespace hpl {
 		;
 
 		mfGammaCorrection = afX;
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-        SDL_SetWindowBrightness(mpScreen, mfGammaCorrection);
-#else
-		SDL_SetGamma(mfGammaCorrection,mfGammaCorrection,mfGammaCorrection);
-#endif
 	}
 
 	float cLowLevelGraphicsSDL::GetGammaCorrection()
@@ -1052,6 +900,93 @@ namespace hpl {
 
 	//-----------------------------------------------------------------------
 
+	void cLowLevelGraphicsSDL::CreateGammaProgram()
+	{
+		mbGammaProgramCreated = true;
+
+		cGLSLShader vertexShader("GammaVertex", eGpuShaderType_Vertex, this);
+		cGLSLShader fragmentShader("GammaFragment", eGpuShaderType_Fragment, this);
+		if(	vertexShader.CreateFromString("void main(){ gl_Position = gl_Vertex; }") == false ||
+			fragmentShader.CreateFromString(
+				"#extension GL_ARB_texture_rectangle : enable\n"
+				"uniform sampler2DRect frame;\n"
+				"uniform float gamma;\n"
+				"void main()\n"
+				"{\n"
+				"	vec3 c = texture2DRect(frame, gl_FragCoord.xy).xyz;\n"
+				"	gl_FragColor = vec4(gamma <= 0.0 ? vec3(0.0) : pow(c, vec3(1.0 / gamma)), 1.0);\n"
+				"}\n") == false)
+		{
+			return;
+		}
+
+		GLuint lProgram = glCreateProgram();
+		glAttachShader(lProgram, vertexShader.GetHandle());
+		glAttachShader(lProgram, fragmentShader.GetHandle());
+		glLinkProgram(lProgram);
+		glDetachShader(lProgram, vertexShader.GetHandle());
+		glDetachShader(lProgram, fragmentShader.GetHandle());
+
+		GLint lStatus = GL_FALSE;
+		glGetProgramiv(lProgram, GL_LINK_STATUS, &lStatus);
+		if(lStatus == GL_FALSE)
+		{
+			Error("Could not link the program for the gamma correction\n");
+			glDeleteProgram(lProgram);
+			return;
+		}
+		mlGammaProgram = lProgram;
+
+		glGenTextures(1, &mlGammaTexture);
+		glBindTexture(GL_TEXTURE_RECTANGLE_ARB, mlGammaTexture);
+		glTexImage2D(GL_TEXTURE_RECTANGLE_ARB, 0, GL_RGB8, mvScreenSize.x, mvScreenSize.y, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
+	}
+
+	//-----------------------------------------------------------------------
+
+	void cLowLevelGraphicsSDL::DrawGammaCorrection()
+	{
+		// SDL3 can not change the gamma of the display, so the finished picture is changed. The Vulkan backend does the same.
+		if(mfGammaCorrection > 0.9999f && mfGammaCorrection < 1.0001f) return;
+
+		GLint lOldProgram = 0, lOldFrameBuffer = 0;
+		glGetIntegerv(GL_CURRENT_PROGRAM, &lOldProgram);
+		glGetIntegerv(GL_FRAMEBUFFER_BINDING_EXT, &lOldFrameBuffer);
+		glPushAttrib(GL_ALL_ATTRIB_BITS);
+
+		glActiveTexture(GL_TEXTURE0);
+		if(mbGammaProgramCreated == false) CreateGammaProgram();
+		if(mlGammaProgram)
+		{
+			glBindFramebufferEXT(GL_FRAMEBUFFER_EXT, 0);
+			glReadBuffer(GL_BACK);
+			glDrawBuffer(GL_BACK);
+			glBindTexture(GL_TEXTURE_RECTANGLE_ARB, mlGammaTexture);
+			glCopyTexSubImage2D(GL_TEXTURE_RECTANGLE_ARB, 0, 0, 0, 0, 0, mvScreenSize.x, mvScreenSize.y);
+
+			glViewport(0, 0, mvScreenSize.x, mvScreenSize.y);
+			glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+			glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+			glDisable(GL_DEPTH_TEST);
+			glDisable(GL_STENCIL_TEST);
+			glDisable(GL_SCISSOR_TEST);
+			glDisable(GL_ALPHA_TEST);
+			glDisable(GL_BLEND);
+			glDisable(GL_CULL_FACE);
+			for(int i=0; i<kMaxClipPlanes; ++i) glDisable(GL_CLIP_PLANE0 + i);
+
+			glUseProgram(mlGammaProgram);
+			glUniform1f(glGetUniformLocation(mlGammaProgram, "gamma"), mfGammaCorrection);
+			glRectf(-1, -1, 1, 1);
+
+			glUseProgram(lOldProgram);
+			glBindFramebufferEXT(GL_FRAMEBUFFER_EXT, lOldFrameBuffer);
+		}
+		glPopAttrib();
+	}
+
+	//-----------------------------------------------------------------------
+
 	void cLowLevelGraphicsSDL::WaitAndFinishRendering()
 	{
 		;
@@ -1074,12 +1009,8 @@ namespace hpl {
 
 	void cLowLevelGraphicsSDL::SwapBuffers()
 	{
-		;
-#if SDL_VERSION_ATLEAST(2, 0, 0)
+		DrawGammaCorrection();
         SDL_GL_SwapWindow(mpScreen);
-#else
-		SDL_GL_SwapBuffers();
-#endif
 	}
 
 	//-----------------------------------------------------------------------

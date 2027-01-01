@@ -21,7 +21,7 @@
 #include "system/LowLevelSystem.h"
 
 #include <nvrhi/validation.h>
-#include <SDL2/SDL_vulkan.h>
+#include <SDL3/SDL_vulkan.h>
 
 #include <algorithm>
 #include <cstdlib>
@@ -117,7 +117,7 @@ namespace hpl {
 
 		if(!CreateInstance()) return false;
 
-		if(!SDL_Vulkan_CreateSurface(mpWindow, mInstance, &mSurface))
+		if(!SDL_Vulkan_CreateSurface(mpWindow, mInstance, NULL, &mSurface))
 		{
 			Error("Could not create a Vulkan surface: %s\n", SDL_GetError());
 			return false;
@@ -366,7 +366,7 @@ namespace hpl {
 
 	bool cVulkanContext::CreateInstance()
 	{
-		if(SDL_Vulkan_LoadLibrary(NULL) != 0)
+		if(!SDL_Vulkan_LoadLibrary(NULL))
 		{
 			Log("Vulkan is not available: %s\n", SDL_GetError());
 			return false;
@@ -389,14 +389,14 @@ namespace hpl {
 			return false;
 		}
 
-		unsigned int lExtensionNum = 0;
-		SDL_Vulkan_GetInstanceExtensions(mpWindow, &lExtensionNum, NULL);
-		mvInstanceExtensions.resize(lExtensionNum);
-		if(!SDL_Vulkan_GetInstanceExtensions(mpWindow, &lExtensionNum, mvInstanceExtensions.data()))
+		Uint32 lExtensionNum = 0;
+		const char * const *pExtensions = SDL_Vulkan_GetInstanceExtensions(&lExtensionNum);
+		if(pExtensions == NULL)
 		{
 			Log("Vulkan can not show pictures: %s\n", SDL_GetError());
 			return false;
 		}
+		mvInstanceExtensions.assign(pExtensions, pExtensions + lExtensionNum);
 
 		std::vector<const char*> vLayers;
 		if(mbValidation)

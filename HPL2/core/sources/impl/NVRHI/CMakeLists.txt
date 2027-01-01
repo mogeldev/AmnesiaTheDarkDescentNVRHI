@@ -33,7 +33,7 @@ add_library(Backend STATIC ${BACKEND_FILES})
 target_compile_features(Backend PRIVATE cxx_std_17)
 target_compile_options(Backend PRIVATE /MP)
 # MEMORY_MANAGER_ACTIVE has to be the same as in HPL2.vcxproj.
-target_compile_definitions(Backend PRIVATE USE_SDL2 NOMINMAX _CRT_SECURE_NO_WARNINGS $<$<CONFIG:Debug>:MEMORY_MANAGER_ACTIVE>)
+target_compile_definitions(Backend PRIVATE NOMINMAX _CRT_SECURE_NO_WARNINGS $<$<CONFIG:Debug>:MEMORY_MANAGER_ACTIVE>)
 target_include_directories(Backend PRIVATE "${HPL2_DIR}/core/include" "${HPL2_DIR}/dependencies/include" "${DEPENDENCIES_DIR}/glslang")
 target_link_libraries(Backend PRIVATE nvrhi nvrhi_vk Vulkan-Headers glslang SPIRV glslang-default-resource-limits)
 

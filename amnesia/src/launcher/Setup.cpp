@@ -250,7 +250,7 @@ void cInstall::Run(const std::string &asData, const std::string &asProgram, cons
 			if(IsFile(data / pFile)) AddFile(mapFiles, data, pFile);
 
 		// Only what belongs to the game, the zip may have been unpacked into a folder with other files.
-		for(const char *pFile : {gpGameFile, gpLauncherFile, "SDL2.dll", "OpenAL32.dll", "zlib1.dll", "libpng16.dll", "libtheora.dll", "libvorbis.dll", "libvorbisfile.dll"})
+		for(const char *pFile : {gpGameFile, gpLauncherFile, "SDL3.dll", "OpenAL32.dll", "zlib1.dll", "libpng16.dll", "libtheora.dll", "libvorbis.dll", "libvorbisfile.dll"})
 		{
 			if(!IsFile(program / pFile)) throw std::runtime_error(std::string(pFile) + " is missing next to the launcher. Unpack the whole zip first.");
 			AddFile(mapProgram, program, pFile);

@@ -26,7 +26,7 @@
 
 #include "hpl.h"
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -75,7 +75,7 @@ static bool SavePicture(const std::string &asFile)
 	const int lW = pBitmap->GetWidth(), lH = pBitmap->GetHeight(), lBpp = pBitmap->GetBytesPerPixel();
 	const unsigned char *pSrc = pBitmap->GetData(0,0)->mpData;
 
-	SDL_Surface *pSurface = SDL_CreateRGBSurfaceWithFormat(0, lW, lH, 24, SDL_PIXELFORMAT_RGB24);
+	SDL_Surface *pSurface = SDL_CreateSurface(lW, lH, SDL_PIXELFORMAT_RGB24);
 	for(int y=0; pSurface && y<lH; ++y)
 	{
 		// The first row of the bitmap is the bottom row.
@@ -83,9 +83,9 @@ static bool SavePicture(const std::string &asFile)
 		for(int x=0; x<lW; ++x)
 			for(int c=0; c<3; ++c) pDest[x*3 + c] = pSrc[(y*lW + x)*lBpp + c];
 	}
-	const bool bOk = pSurface && SDL_SaveBMP(pSurface, asFile.c_str()) == 0;
+	const bool bOk = pSurface && SDL_SaveBMP(pSurface, asFile.c_str());
 	if(!bOk) printf("FAILED to save %s\n", asFile.c_str());
-	SDL_FreeSurface(pSurface);
+	SDL_DestroySurface(pSurface);
 	hplDelete(pBitmap);
 	return bOk;
 }
@@ -253,8 +253,8 @@ static SDL_Surface* LoadPicture(const std::string &asFile)
 {
 	SDL_Surface *pLoaded = SDL_LoadBMP(asFile.c_str());
 	if(pLoaded == NULL) return NULL;
-	SDL_Surface *pSurface = SDL_ConvertSurfaceFormat(pLoaded, SDL_PIXELFORMAT_RGB24, 0);
-	SDL_FreeSurface(pLoaded);
+	SDL_Surface *pSurface = SDL_ConvertSurface(pLoaded, SDL_PIXELFORMAT_RGB24);
+	SDL_DestroySurface(pLoaded);
 	return pSurface;
 }
 
@@ -278,14 +278,14 @@ static int Compare(const std::string &asDirA, const std::string &asDirB)
 		{
 			printf("MISSING  %s\n", sFile.c_str());
 			++lBad;
-			SDL_FreeSurface(pA);
-			SDL_FreeSurface(pB);
+			SDL_DestroySurface(pA);
+			SDL_DestroySurface(pB);
 			continue;
 		}
 
 		int lMax = 0, lOver = 0;
 		double fSum = 0;
-		SDL_Surface *pDiff = SDL_CreateRGBSurfaceWithFormat(0, pA->w, pA->h, 24, SDL_PIXELFORMAT_RGB24);
+		SDL_Surface *pDiff = SDL_CreateSurface(pA->w, pA->h, SDL_PIXELFORMAT_RGB24);
 		for(int y=0; y<pA->h; ++y)
 		{
 			const unsigned char *a = (unsigned char*)pA->pixels + y*pA->pitch, *b = (unsigned char*)pB->pixels + y*pB->pitch;
@@ -310,9 +310,9 @@ static int Compare(const std::string &asDirA, const std::string &asDirB)
 		printf("%s  %-45s max %3d  mean %6.3f  over %6.3f%%\n", bOk ? "ok      " : "DIFFERS ", sFile.c_str(), lMax,
 				fSum / (pA->w*pA->h*3.0), fPercent);
 		if(lOver) SDL_SaveBMP(pDiff, (asDirB + "/diff_" + sFile).c_str());
-		SDL_FreeSurface(pDiff);
-		SDL_FreeSurface(pA);
-		SDL_FreeSurface(pB);
+		SDL_DestroySurface(pDiff);
+		SDL_DestroySurface(pA);
+		SDL_DestroySurface(pB);
 	}
 	printf("%d of %d pictures differ\n", lBad, lNum);
 	return lBad || lNum == 0 ? 1 : 0;

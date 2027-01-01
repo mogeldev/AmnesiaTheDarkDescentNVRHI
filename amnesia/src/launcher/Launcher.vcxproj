@@ -34,7 +34,7 @@
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
-      <AdditionalIncludeDirectories>$(RepoRoot)HPL2\core\include;$(DependenciesDir)include;$(DependenciesDir)include\SDL2;$(DependenciesDir)sources\imgui;$(DependenciesDir)sources\imgui\backends;$(DependenciesDir)sources\imgui\misc\cpp;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(RepoRoot)HPL2\core\include;$(DependenciesDir)include;$(DependenciesDir)sources\imgui;$(DependenciesDir)sources\imgui\backends;$(DependenciesDir)sources\imgui\misc\cpp;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>_WINDOWS;NOMINMAX;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <LanguageStandard>stdcpp17</LanguageStandard>
       <WarningLevel>Level3</WarningLevel>
@@ -45,7 +45,7 @@
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <AdditionalLibraryDirectories>$(OutDir);$(DependenciesDir)lib\Win64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <AdditionalDependencies>SDL2.lib;OpenAL32.lib;windowscodecs.lib;shell32.lib;ole32.lib;uuid.lib;advapi32.lib;user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>SDL3.lib;OpenAL32.lib;windowscodecs.lib;shell32.lib;ole32.lib;uuid.lib;advapi32.lib;user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <!-- The setup copies these together with the game. -->
     <PostBuildEvent>
@@ -62,8 +62,8 @@
     <ClCompile Include="..\..\..\HPL2\dependencies\sources\imgui\imgui_draw.cpp" />
     <ClCompile Include="..\..\..\HPL2\dependencies\sources\imgui\imgui_tables.cpp" />
     <ClCompile Include="..\..\..\HPL2\dependencies\sources\imgui\imgui_widgets.cpp" />
-    <ClCompile Include="..\..\..\HPL2\dependencies\sources\imgui\backends\imgui_impl_sdl2.cpp" />
-    <ClCompile Include="..\..\..\HPL2\dependencies\sources\imgui\backends\imgui_impl_sdlrenderer2.cpp" />
+    <ClCompile Include="..\..\..\HPL2\dependencies\sources\imgui\backends\imgui_impl_sdl3.cpp" />
+    <ClCompile Include="..\..\..\HPL2\dependencies\sources\imgui\backends\imgui_impl_sdlrenderer3.cpp" />
     <ClCompile Include="..\..\..\HPL2\dependencies\sources\imgui\misc\cpp\imgui_stdlib.cpp" />
   </ItemGroup>
   <ItemGroup>

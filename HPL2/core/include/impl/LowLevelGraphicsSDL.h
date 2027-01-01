@@ -30,11 +30,7 @@
 #include <Cg/cgGL.h>
 #endif
 
-#if USE_SDL2
-#include "SDL2/SDL.h"
-#else
-#include "SDL/SDL.h"
-#endif
+#include "SDL3/SDL.h"
 
 // Include these AFTER SDL
 #ifdef __linux__
@@ -322,14 +318,6 @@ namespace hpl {
 		bool mbFullscreen;
 		eGpuProgramFormat mGpuProgramFormat;
 
-		//////////////////////////////////////
-		//Windows stuff
-		#if defined(_WIN32) && !SDL_VERSION_ATLEAST(2,0,0)
-			HGLRC mGLContext;
-			HDC   mDeviceContext;
-			HINSTANCE mhKeyTrapper;
-		#endif
-
 		bool mbInitHasBeenRun;
 
 		//////////////////////////////////////
@@ -361,8 +349,12 @@ namespace hpl {
 		
 		//////////////////////////////////////
 		//Gamma
-		Uint16 mvStartGammaArray[3][256];
 		float mfGammaCorrection;
+		bool mbGammaProgramCreated;
+		GLuint mlGammaProgram;
+		GLuint mlGammaTexture;
+		void CreateGammaProgram();
+		void DrawGammaCorrection();
 
 		//////////////////////////////////////
 		//Clipping
@@ -371,12 +363,8 @@ namespace hpl {
 
 		//////////////////////////////////////
 		//SDL Variables
-#if SDL_VERSION_ATLEAST(2, 0, 0)
         SDL_Window *mpScreen;
         SDL_GLContext mGLContext;
-#else
-		SDL_Surface *mpScreen;
-#endif
         bool mbGrab;
 		
 		//////////////////////////////////////

@@ -37,11 +37,7 @@
 #include <io.h>
 #include <direct.h>
 
-#ifdef USE_SDL2
-#include <SDL2/SDL.h>
-#else
-#include "SDL/SDL.h"
-#endif
+#include <SDL3/SDL.h>
 
 #include "impl/TimerSDL.h"
 #include "impl/ThreadWin32.h"
@@ -392,7 +388,7 @@ namespace hpl {
 
 	unsigned long cPlatform::GetApplicationTime()
 	{
-		return SDL_GetTicks();
+		return (unsigned long)SDL_GetTicks();
 	}
 
 	//-----------------------------------------------------------------------

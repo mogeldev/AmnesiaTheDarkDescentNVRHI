@@ -20,7 +20,7 @@
 #ifndef LAUNCHER_OPTIONS_H
 #define LAUNCHER_OPTIONS_H
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 #include <imgui.h>
 
 #include <string>
