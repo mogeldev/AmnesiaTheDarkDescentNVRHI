@@ -34,6 +34,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ModelView", "HPL2\tools\mod
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "RenderTest", "HPL2\tools\rendertest\RenderTest.vcxproj", "{5C1A7E92-4B3D-4F68-8E0A-D27F93B1C645}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Launcher", "amnesia\src\launcher\Launcher.vcxproj", "{C6E72C29-38A3-4897-AA05-E87B0323AA71}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -164,6 +166,12 @@ Global
 		{5C1A7E92-4B3D-4F68-8E0A-D27F93B1C645}.Debug|x86.ActiveCfg = Debug|x64
 		{5C1A7E92-4B3D-4F68-8E0A-D27F93B1C645}.Release|x64.ActiveCfg = Release|x64
 		{5C1A7E92-4B3D-4F68-8E0A-D27F93B1C645}.Release|x86.ActiveCfg = Release|x64
+		{C6E72C29-38A3-4897-AA05-E87B0323AA71}.Debug|x64.ActiveCfg = Debug|x64
+		{C6E72C29-38A3-4897-AA05-E87B0323AA71}.Debug|x64.Build.0 = Debug|x64
+		{C6E72C29-38A3-4897-AA05-E87B0323AA71}.Debug|x86.ActiveCfg = Debug|x64
+		{C6E72C29-38A3-4897-AA05-E87B0323AA71}.Release|x64.ActiveCfg = Release|x64
+		{C6E72C29-38A3-4897-AA05-E87B0323AA71}.Release|x64.Build.0 = Release|x64
+		{C6E72C29-38A3-4897-AA05-E87B0323AA71}.Release|x86.ActiveCfg = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

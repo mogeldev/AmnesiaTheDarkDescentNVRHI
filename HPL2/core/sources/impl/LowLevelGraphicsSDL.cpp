@@ -161,32 +161,6 @@ namespace hpl {
 
 	//-----------------------------------------------------------------------
 
-#if SDL_VERSION_ATLEAST(2, 0, 0)
-	tString GetGraphicsDeviceName()
-	{
-		SDL_Init(SDL_INIT_VIDEO);
-		SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
-		SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8);
-		SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
-		SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 8);
-		SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-		SDL_GL_SetAttribute(SDL_GL_ACCELERATED_VISUAL, 1);
-
-		SDL_Window *pWindow = SDL_CreateWindow("GL Info",0, 0, 50, 50, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
-		SDL_GLContext context = SDL_GL_CreateContext(pWindow);
-
-		tString sName;
-		const char* pName = (const char*)glGetString(GL_RENDERER);
-		if(pName) sName = pName;
-
-		SDL_GL_DeleteContext(context);
-		SDL_DestroyWindow(pWindow);
-		return sName;
-	}
-#endif
-
-	//-----------------------------------------------------------------------
-
 	void CALLBACK OGLDebugOutputCallback(GLenum alSource, GLenum alType, GLuint alID, GLenum alSeverity, GLsizei alLength, const GLchar* apMessage, GLvoid* apUserParam)
 	{
 		Log("Source: %d Type: %d Id: %d Severity: %d '%s'\n", alSource, alType, alID, alSeverity, apMessage);

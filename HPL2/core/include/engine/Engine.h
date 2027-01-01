@@ -92,11 +92,6 @@ namespace hpl {
 	extern cEngine* CreateHPLEngine(eHplAPI aApi, tFlag alHplModuleFlags, cEngineInitVars *apVars);
 	extern void DestroyHPLEngine(cEngine* apGame);
 
-	/**
-	 * Get the name of the graphics card. Can be used before an engine is created.
-	 */
-	extern tString GetGraphicsDeviceName();
-
 	//---------------------------------------------------
 
 	class cEngine

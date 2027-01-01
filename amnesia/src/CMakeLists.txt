@@ -37,10 +37,7 @@ add_subdirectory(game game)
 
 if(APPLE)
     add_subdirectory(launcher-macosx launcher)
+    add_custom_target(GameRelease DEPENDS Amnesia Launcher)
 else()
-    add_subdirectory(launcher launcher)
+    add_custom_target(GameRelease DEPENDS Amnesia)
 endif()
-
-add_custom_target(GameRelease
-    DEPENDS Amnesia Launcher
-)
